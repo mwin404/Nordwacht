@@ -1,7 +1,16 @@
 const fs = require('node:fs')
 // Sprite rows use one letter per color and dots for transparent pixels.
-const colors = {k:'131726',d:'382338',b:'713839',r:'c54c2f',o:'ff923e',y:'ffda83',s:'e8a36a',w:'e7f6f7',i:'87bdce',g:'476585',a:'263654',f:'563335',h:'97553b',t:'cf8756'}
-function sprite(id,rows){
+const colors = {p:'7042aa',k:'131726',d:'382338',b:'713839',r:'c54c2f',o:'ff923e',y:'ffda83',s:'e8a36a',w:'e7f6f7',i:'87bdce',g:'476585',a:'263654',f:'563335',h:'97553b',t:'cf8756'}
+// Split moving details from the same pixel grid to keep their joints aligned.
+function sprite(id,rows,part){
+ if(part){
+  const grid=rows.trim().split('\n')
+  const layers=['body',...new Set(grid.flatMap((row,y)=>[...row].map((_,x)=>part(x,y))).filter(Boolean))]
+  return '<g id="'+id+'">'+layers.map(name=>{
+   const mask=grid.map((row,y)=>[...row].map((c,x)=>(part(x,y)||'body')===name?c:'.').join('')||'.').join('\n')
+   return sprite(name,mask).replace('id=', 'class=')
+  }).join('')+'</g>'
+ }
  const paths={}
  rows.trim().split('\n').forEach((row,y)=>{
   for(const [run,x] of Array.from(row.matchAll(/([a-z])\1*/g),m=>[m[0],m.index])){
@@ -45,7 +54,7 @@ kiikk.........kwiiggkygkkk
 .....kgagiiiiiiiiiik
 .....kgaikwwwwwigik
 .....kgik.kkkkkkgik
-......kk........kk`)
+......kk........kk`,(x,y)=>x<5&&y<=7?'tail':x>=21&&y<2?'ear':null)
 const bear=sprite('bear',`
 .................kkk...kk
 ................khthkkkhhk
@@ -142,7 +151,7 @@ const skitsAt = [
 let skitCSS = ''
 function cue(name, period, start, frames, base='') {
   const keys = Object.entries(frames).sort(([a],[b])=>a-b).map(([time,style])=>
-    (100*time/period).toFixed(6)+'%{'+style+'}').join('')
+    Number((100*time/period).toFixed(6))+'%{'+style+'}').join('')
   skitCSS += '@keyframes '+name+'{'+keys+'}.'+name+'{'+base+'animation:'+name+' '+period+'s linear '+start+'s infinite}'
 }
 const move = (x,y=0,angle=0) => 'transform:translate('+x+'%,'+y+'px) rotate('+angle+'deg)'
@@ -156,10 +165,11 @@ function sequence(index) {
   return (name,frames)=>cue(name,period,start,frames)
 }
 const wolfCue=sequence(0), beerCue=sequence(1), boltCue=sequence(2)
-const walker=actor('hero',22,22,[4,10])
-const hound=actor('wolf',26,16,[6,9,15,18])
-const stillHero=walker.replaceAll('class="leg ', 'class="still ').replace('class="bob"','')
-const stillWolf=hound.replaceAll('class="leg ', 'class="still ').replace('class="bob"','')
+const walkingHero=actor('hero',22,22,[4,10])
+const walkingWolf=actor('wolf',26,16,[6,9,15,18])
+const walker=use('walkingHero'), hound=use('walkingWolf')
+const stillHero=walkingHero.replaceAll('class="leg ', 'class="still ').replace('class="bob"','')
+const stillWolf=walkingWolf.replaceAll('class="leg ', 'class="still ').replace('class="bob"','')
 const east='transform:scaleX(1)',west='transform:scaleX(-1)'
 wolfCue('dash',{0:move(6),3:move(21),6.2:move(21),7:move(18),7.6:move(14,-40),8.2:move(10),9:move(8),10:move(11.333)})
 wolfCue('aboutFace',{0:east,3.2:east,3.21:west,9:west,9.01:east})
@@ -281,7 +291,12 @@ const den=`<svg x="91%" overflow="visible"><g class="bear nap">
 // The three original skits occupy seconds 0–10 and 30–40 of a minute.
 // Give each new character scene its own slot, even after many repeats.
 const episodes = {
-  shower:[8,5,8], snowman:[18,11,6.8], ship:[20,6,20], theft:[22,41,8],
+  fetching:[10,0,10,110], honey:[10,60,10], keg:[15,240,10],
+  penguin:[7,16,7], serpent:[29,44,12], valkyrie:[31,31,13],
+  moose:[16,28,10], bucket:[9,50,12],
+  fish:[3,37,3.2], spirit:[13,15,13], relic:[17,33,11], eclipse:[26,16,13],
+  eyes:[15,0,7,131], football:[15,0,10,390],
+  shower:[8,5,8], snowman:[18,11,6.8], ship:[20,17,20], theft:[22,41,8],
   dragon:[25,35,12], alarm:[33,24,5.8], saucer:[37,42,10], bridge:[40,20,16],
   blood:[45,50,9], fenrir:[55,18,5.8], volcano:[70,32,11], gold:[180,70,30]
 }
@@ -293,8 +308,8 @@ const tilt = n => transform('rotate('+n+'deg)')
 const group=(name,body)=>`<g class="${name}">${body}</g>`
 const anchor=(x,y,body)=>`<svg x="${x}%" y="${y}" overflow="visible">${body}</svg>`
 function timed(event,name,frames,base=''){
-  const [minutes,offset]=episodes[event]
-  cue(name,minutes*60,minutes*60+offset,frames,base)
+  const [minutes,offset,,first=minutes*60+offset]=episodes[event]
+  cue(name,minutes*60,first,frames,base)
 }
 function show(event,fade=.4){
   const duration=episodes[event][2]
@@ -350,7 +365,7 @@ ${[.58,.78,.46,.64,.88,.57,.72,.44,.53].map((s,i)=>`<use href="#tree" transform=
 <use href="#treeline" transform="translate(0 76.4) scale(1 -.45)" opacity=".75"/>
 <path fill="#8fb9ce" opacity=".23" d="M40 60l164-3 85 2 123-3 142 6-211 1-158 1Z"/>
 <path fill="#25435d" d="M12 62h242l-19 4h-63l-18 5H12ZM588 62H365l18 5h61l20 4h124Z"/>
-<path fill="#527999" opacity=".65" d="M252 62h118v1H252ZM201 72h46v1h-46ZM283 68h31v1h-31ZM311 77h54v1h-54ZM397 74h43v1h-43ZM139 84h65v1h-65ZM233 90h44v2h-44ZM348 88h38v1h-38ZM438 82h54v1h-54ZM314 97h46v1h-46Z"/>`)
+<path class="glints" fill="#77accc" opacity=".65" d="M252 62h118v1H252ZM201 72h46v1h-46ZM283 68h31v1h-31ZM311 77h54v1h-54ZM397 74h43v1h-43ZM139 84h65v1h-65ZM233 90h44v2h-44ZM348 88h38v1h-38ZM438 82h54v1h-54ZM314 97h46v1h-46Z"/>`)
 const banks=shoreLayer(`
 <path fill="#12263c" d="M0 37L43 49 61 61 93 66 118 73 77 76 48 90H0ZM600 38L555 49 528 63 488 72 515 76 585 86H600Z"/>
 <path fill="#0b182a" d="M0 30L39 49 66 81 116 87 90 91 169 103 224 102 258 107 357 105 393 101 457 103 493 90 548 83 568 51 600 36V125H0Z"/>
@@ -366,7 +381,7 @@ const shoreline=anchor(73.333,62,`<g transform="translate(-86 0)">
 <path fill="#ebf6ff" d="M-25-10h7v3h-7ZM-6-18H5v4H-6ZM18-12h8v3h-8Z"/></g>
 ${repeat(3,i=>`<path class="ripple" style="animation-delay:${245+i*1.35}s" stroke="#90c3de" stroke-width="1.5" vector-effect="non-scaling-stroke" fill="none" d="M-100 1Q-84 18-21 19M-16 19Q76 22 100 1"/>`)}
 </g>`)
-const fjord=animated=>`<svg x="18%" y="-125" width="60%" height="125" overflow="hidden">${water}${animated ? shoreline+longship : ''}${banks}</svg>`
+const fjord=()=>`<svg x="18%" y="-125" width="60%" height="125" overflow="hidden">${water}${shoreline+snake+trout+longship}${banks}</svg>`
 // The dragon approaches the campfire from behind the ridge.
 timed('dragon','swoop',{0:at(-41,-40),3:at(-20,-131),5:at(0,-95),8:at(0,-95),12:at(32,-205)})
 timed('dragon','breath',{0:off,5:off,5.4:on,7.6:on,8:off})
@@ -381,7 +396,7 @@ ${rect(0,-19,4,3,'ffdc65')}<g class="breath">
 <path fill="#ff5224" d="M6-9L20 21 9 16 22 51 9 43 18 90-5 92 3 55-4 60 6 22 0 29Z"/>
 <path fill="#ffd46a" d="M8 3L13 43 8 39 12 92 1 92 7 42Z"/></g></g>`)
 // On the two bear events, replace either the sleeping or walking pose.
-const bearActor=actor('bear',28,19,[3,7,16,19])
+const bearActor=actor('bear',28,19,[3,7,16,19],use('bear')+'<g transform="translate(28 6)"><path class="frost" fill="#cdf2ff" d="M0 0h2v-1h2v2H0ZM5-2h1v1H5Z"/></g>')
 const hideBear=body=>group('hidealarm',group('hideSaucer',body))
 timed('saucer','hideSaucer',{0:on,.5:off,9.5:off,10:on})
 timed('saucer','lift',{0:xy(0,0),2:xy(0,0)+';opacity:1',3.65:xy(0,-107)+';opacity:1',4:xy(0,-118)+';opacity:0',5:xy(0,-118)+';opacity:0',5.1:on,6.5:xy(0,-41)+' rotate(180deg)',7.6:xy(0,0)+' rotate(360deg)',8:xy(0,-9)+' rotate(360deg)',8.5:xy(0,0)+' rotate(360deg)'})
@@ -428,15 +443,315 @@ timed('blood','song',{0:off,3:on,6:on,7:off},'opacity:0;')
 timed('fenrir','grow',{0:scale(1),1:scale(1.85),4:scale(1.85),5.8:scale(1)})
 timed('fenrir','shade',{0:off,1:on,4:on,5.8:off},'opacity:0;')
 timed('gold','gilded',{0:off,1:on,29:on,30:off},'opacity:0;')
+// The moon mask follows the pixel outline, keeping the sky around it unchanged.
+show('eclipse',1)
+timed('eclipse','umbra',{0:xy(-17,0),5:xy(0,0),8:xy(0,0),13:xy(17,0)})
+const eclipse=group('eclipse',`
+<clipPath id="disc"><circle cx="8" cy="8" r="8"/></clipPath>
+<g clip-path="url(#disc)"><circle class="umbra" cx="8" cy="8" r="7.8" fill="#12142c"/></g>
+<circle cx="8" cy="8" r="8" stroke="#fbb96e" stroke-width=".35" fill="none"/>`)
+show('eyes',1)
+const eyes=group('eyes',`<circle cx="20.5" cy="4.5" r="5" fill="url(#gleam)"/>${rect(19,4,3,1,'92ffff')+rect(20,3,1,3,'eeffff')}`)
+
+const troutArt=sprite('troutArt',`
+.g........ii
+.ig....giiiwig
+..iigggiiikkwgg
+...ggiiiwwwwww
+..ig..wwwwww
+.ig.....gg`)
+show('fish',.15)
+timed('fish','leap',{0:move(-13,10,-55),.55:move(-8,-20,-40),1:move(-3,-34,-15),1.25:move(0,-36),1.5:move(3,-34,15),1.95:move(8,-20,40),2.5:move(13,10,55),3:move(13,12,65)})
+timed('fish','hideFish',{0:off,.17:on,2.25:on,2.46:off})
+const splash=repeat(2,i=>{
+ const start=i*2.15
+ timed('fish','splash'+i,{0:off,[start]:off+';'+scale(.1),[start+.25]:on,[start+.9]:off+';'+scale(1.3)})
+ return anchor(i?62:38,0,group('splash'+i,`<path fill="none" stroke="#8fd3e5" stroke-width="2" d="M-17-12l6 7m9-14v7M13-9l5-6M-21 1h16m6 0h19"/>`))
+})
+const trout=anchor(50,81,group('fish',splash+group('leap',group('hideFish','<g transform="scale(1.6)">'+use('troutArt',-7,-3)+'</g>'))))
+
+show('spirit',2)
+timed('spirit','haunt',{0:at(84,-93),3:at(82,-155),6:at(76,-174),9:at(70,-156),13:at(61,-203)})
+const phantom=sprite('phantom',`
+w.............w
+wi....ggg....iw
+.wwigiiiiiigww
+..gwiiwwwiiwg
+...iiiiiiiiii
+...wwwwwwwwww
+...wwkkwwwkkw
+...wwkkwwwkkw
+..iwwwwwwwwwii
+.iwwwwgggwwwwwi
+.wwiwwwwwwwiiww
+.i.wwwwwwwww..i
+..iwwwiwwiwww
+..iwi..wi..iw
+..i....i....i`)
+const ghost=group('spirit',group('haunt',`<g opacity=".68" transform="scale(2.5)"><circle r="18" fill="url(#gleam)"/>${use('phantom',-7,-8)}</g>`))
+
+show('relic',1.2)
+timed('relic','blade',{0:xy(0,23),2:xy(0,0),9:xy(0,0),11:xy(0,23)})
+const sword=anchor(66,0,group('relic',`
+<g class="blade"><g class="size">
+<circle class="warmth" cy="-13" r="18" fill="url(#gleam)"/>
+<path fill="#dcffff" d="M-2-13h4V0h-4Z"/><path fill="#66cde9" d="M0-13h2V0H0Z"/>
+${rect(-1,-20,2,7,'6f3a30')+rect(-2,-21,4,3,'ffcf74')}
+<path fill="#ffd072" d="M-7-15h2v1H5v-1h2v4H5v-1H-5v1h-2Z"/>
+${rect(-1,-14,2,2,'36d5f3')}</g></g>
+<path fill="#324661" d="M-24 0l8-8h8l6 5 10-7h9l9 10Z"/>
+<path fill="#7494a7" d="M-19-5l3-3h8l2 3ZM5-7l3-3h9l4 4Z"/>`))
+
+// One ten-second play. The impact points track the patrol at this phase.
+// A separate grounded pose keeps the other two players visible during each hit.
+const helmet=sprite('halfback',`
+...ww..............ww
+...iw....kkkkk.....wi
+...iww.kkppyyppkk.wwi
+....iwwppppyyppppwwi
+.....gwwpppyypppwwg
+......kppppyypppppk
+......kppyppppggggggg
+......kpyyypkssksskg
+......kppyppkooooogg
+.......kppppggggggggg
+.....kkkkppprrooorgg
+...kppyypppprrrooggg
+..kpppyyppppprrrppppk
+..kwppyywpppppppwppwk
+..kywwwwypwwwppwwwwyk
+...kttttkpppwpppsssk
+....kksskppwppppkkk
+......kkppwpppppk
+......kkyyyyyyykk
+......kiwwwwwwwik
+......kgiiikkkiigk
+.......kkkk...kkk`)
+const ball=sprite('ball',`
+...kkkkk
+.kkthhhhk
+khwhtwthwk
+khwhwwwhwk
+.kfhththk
+..kfffkk
+...kkk`)
+const boot='<path fill="#f3efff" d="M-2-8h4v5h-4Z"/><path fill="#271940" d="M-2-4h5v2h3v2h-8Z"/>'+rect(-2,-1,8,1,'ffcb55')
+const player=`<g class="size"><g class="stride">${boot}</g><g class="stride other">${boot}</g>
+<g class="charge">${use('halfback',-11,-27)}${use('ball',-10,-15)}${rect(-10,-10,5,2,'f8c58a')}</g></g>`
+show('football',.09)
+timed('football','sideline',{0:on,.09:off,9.91:off,10:on})
+const runTo=(x,dist)=>transform('translateX(calc('+x+'% - '+dist+' * var(--unit)))')
+timed('football','rush',{0:xy(-85,0),1.3:runTo(7,28),2.5:runTo(20,30),6.4:runTo(84,39),8.6:transform('translateX(calc(100% + 90px))'),10:transform('translateX(calc(100% + 90px))')})
+const sparkHit='<path fill="#ffcd5b" d="M0-21l5 13 13-7-7 12 13 4-14 3 6 13-13-8-6 14-2-15-13 6 8-12-13-5 15-2-6-12 11 8Z"/><circle r="7" fill="#fff9db"/>'
+function hit(name,who,x0,x,x1,t,h){
+ const toss=(x,y,angle)=>transform('translate('+x+'%,calc('+y+' * var(--unit))) rotate('+angle+'deg)')
+ timed('football',name+'Lane',{0:at(x0),[t]:at(x),[t+1.6]:at(x+2),10:at(x1)})
+ timed('football',name+'Flip',{0:move(0),[t]:move(0),[t+.25]:toss(1,-h,38),[t+.62]:toss(1.3,-h*.64,92),[t+1.15]:toss(1,-h*.64,92),[t+1.5]:move(0,-4,-9),[t+1.7]:move(0)})
+ timed('football',name+'Stars',{0:off,[t]:off+';'+scale(.3),[t+.08]:on,[t+.42]:off+';'+scale(1.35)})
+ return group(name+'Lane',group(name+'Flip',who)+group('size','<g transform="translate(0 -14)">'+group(name+'Stars','<g transform="scale(.47)">'+sparkHit+'</g>')+'</g>'))
+}
+const tackle=group('football',
+ hit('guard',walker,6,7,11.33,1.3,43)+
+ hit('pup',hound,18,20,23.33,2.5,53)+
+ hit('grizzly','<g class="bear" style="animation:none"><g class="size"><g class="bob">'+use('bear',-14,-16)+'</g></g></g>',76,84,91,6.4,68)+
+ group('rush',player))
+skitCSS+=`@keyframes sprint{0%,100%{transform:translateX(-5px) skewX(26deg)}25%{transform:translateY(-3px)}50%{transform:translateX(5px) skewX(-26deg)}75%{transform:translate(0)}}
+.stride{animation:sprint .38s steps(2) infinite}.other{animation-delay:-.19s}
+.charge{animation:hop .19s steps(2) infinite alternate;transform:skewX(-9deg)}
+.football{--unit:1px}
+@media(max-width:700px),(max-height:550px){.football{--unit:.67px}}
+@media(max-width:420px){.football{--unit:.5px}}`
+
 const shadow=group('shade','<g style="filter:brightness(.18)">'+use('wolf')+'</g>'+rect(20,4,2,2,'ff301a'))
 const howlingWolf=actor('wolf',26,16,[6,9,15,18],
- '<g class="howl" style="transform-origin:10px 11px">'+use('wolf')+shadow+'</g>')
+ '<g class="howl" style="transform-origin:10px 11px">'+use('wolf')+shadow+eyes+'</g>')
 const specialWolf=group('grow',howlingWolf+'<path class="song" fill="none" stroke="#a1c8da" stroke-width="2" d="M-36-54q-7-7 0-13M-43-51q-12-10 0-20"/>')
 const armor=group('gilded','<g style="filter:sepia(1) saturate(5) brightness(1.7)">'+use('hero')+'</g>')
 const specialHero=actor('hero',22,22,[4,10],use('hero')+armor)
 const extraActors=frosty+stolen+panic+closeEncounter
 
+// Additional vignettes. Only replace the actors a scene needs.
+for(const name of ['fetching','keg','honey']){
+ const end=episodes[name][2]
+ show(name,.12)
+ timed(name,'hide'+name,{0:on,.12:off,[end-.12]:off,[end]:on})
+}
+for(const name of ['penguin','serpent','valkyrie','moose','bucket']) show(name)
+const track=name=>(part,frames)=>timed(name,part,frames)
+const fetchCue=track('fetching'), honeyCue=track('honey'), kegCue=track('keg'), waterCue=track('bucket')
+const mirror=body=>'<g transform="scale(-1 1)">'+body+'</g>'
+const place=(x,y,body)=>`<g transform="translate(${x} ${y})">${body}</g>`
+const pulse=(from,to)=>({0:off,[from]:off,[from+.18]:on,[to-.18]:on,[to]:off})
+
+// The thrown twig disappears into the trees. The wolf drags back an entire pine.
+fetchCue('windup',{0:west,.45:west,.52:east})
+fetchCue('thrower',{0:at(11.33),1:at(11,-4),1.4:at(12),6:at(11),7:at(9,-12),8:at(8),10:at(6)})
+fetchCue('twig',{0:move(11,-34),1:move(11,-34),1.8:move(30,-110,300),3:move(55,-6,650)})
+fetchCue('twigTime',pulse(.55,3.2))
+fetchCue('retrieve',{0:at(23),1:at(23),3.7:at(54),4.3:at(54),7.8:at(20),10:at(18)})
+fetchCue('returning',{0:west,.72:west,.79:east,3.7:east,3.75:west,9.5:west,9.6:east})
+fetchCue('pineTime',pulse(3.75,9.35))
+const fetched=group('fetching',group('thrower',group('windup',stillHero))+
+ group('twigTime',group('twig','<path stroke="#eac080" stroke-width="4" d="M0 0h26m-9 0 6-7"/>'))+
+ group('retrieve',group('pineTime',group('size',`
+ <g transform="translate(-12 -9) rotate(95) scale(.8 1.15)">
+ ${rect(-2,-24,4,26,'b27240')}<g fill="#398174">${use('tree',0,-7)}</g>
+ </g>`))+group('returning',hound)))
+
+// The bear approaches from the right and flees from the disturbed hive.
+honeyCue('raid',{0:at(91),2:at(80),3:at(80,-7),3.4:at(80),6:at(111),7:at(111),10:at(76)})
+honeyCue('retreat',{0:west,3.3:west,3.4:east,6.6:east,6.7:west})
+honeyCue('swarm',{0:at(74,-17),2.6:at(74,-17),3.6:at(78,-58),5:at(91,-30),6.8:at(110,-68)})
+honeyCue('buzzTime',pulse(2.55,7))
+const beehive=group('honey',anchor(74,-2,`<path fill="#f3a12f" d="M-14 0v-16h4v-8h5v-4h10v4h5v8h4V0Z"/>
+<path stroke="#994920" stroke-width="2" d="M-11-18h22M-14-12h28M-14-5h28"/>${rect(-3,-8,6,8,'311b21')}`)+
+ group('raid',group('retreat','<g class="bear" style="animation:none"><g class="size"><g class="bob">'+use('bear',-14,-16)+'</g></g></g>'))+
+ group('buzzTime',group('swarm',repeat(8,i=>place(i*5-18,(i*17)%29-13,`<g class="buzz" style="animation-delay:-${i*.11}s">${use('bee')}</g>`)))))
+
+// A barrel rolls down the village slope. The Viking turns and gives chase.
+kegCue('rolling',{0:transform('translate(calc(82% - var(--lip)),var(--top)) rotate(0deg)'),1:transform('translate(calc(82% - var(--end)),calc(var(--top) + 7px)) rotate(-80deg)'),2:move(60,-18,-310),2.4:move(56,-35,-410),3:move(50,-17,-520),5.5:move(10,-17,-1340),7:move(-10,-17,-1760)})
+kegCue('afterKeg',{0:at(6),4.8:at(9),5.5:at(10,-61),6:at(9),7.25:at(-10),7.6:at(-10),10:at(11.33)})
+kegCue('turnKeg',{0:east,5.5:east,5.6:west,7.25:west,7.4:east})
+kegCue('jumpKeg',{0:at(18),3.9:at(20),4.8:at(22,-62),5.4:at(22),10:at(23.33)})
+const barrel=group('keg',group('rolling',`<circle r="16" stroke="#90aabe" stroke-width="3" fill="#99512b"/>
+<path stroke="#502b26" stroke-width="2" d="M-12-7h24M-15 0h30M-12 7h24"/>${rect(4,-6,5,5,'ffd184')}`)+
+ group('afterKeg',group('turnKeg',walker))+group('jumpKeg',hound))
+
+// Small wildlife and figures share the existing pixel palette.
+const penguinArt=sprite('toboggan',`
+.............kkkk
+............kiwwwk
+....kkkkkkkkkiwkwkoo
+...kagggggkkkwwwwkk
+ookkakkkkkkkwwwwk
+..kkwwwwwwwwwwwk
+....iiiiiiiiiii`)
+timed('penguin','skid',{0:xy(-55,0),2:at(30),2.4:at(37,-16),2.9:at(44),7:transform('translateX(calc(100% + 55px))')})
+const penguin=group('penguin',group('skid',group('size',use('toboggan',-10,-7)+
+ '<path class="snowDust" fill="#d1efff" d="M-11-2h2v1h-2ZM-14-4h1v1h-1ZM-17-1h2v1h-2Z"/><path stroke="#90d5f8" d="M-20-1h10M-16-3h4M-23-4h4"/>')))
+
+const elkArt=sprite('elk',`
+.................y.y.y.y.y.y
+.................yyyyy.yyyy
+...................yy..yy
+....................yyyy
+.................hh.fhh
+...............hhhhhhkh
+..hhhhhhhhhhhhhhffhhhttth
+.hhttthhhhhhhhhffffhhhtff
+hhhhhffffffffffhfff...ff
+.hhhfffffffffffffff
+.hhffffffffff.ffff
+.hff..ff......ff.f
+.hf....f......ff.f
+.hf....f......ff.f
+.ff....f......ff.f
+.kk....kk.....kk.kk`,(x,y)=>y>=12?(x<5||x>=12&&x<17?'strideA':'strideB'):null)
+timed('moose','edge',{0:at(12,-36),3.6:at(26,-26),6:at(26,-26),10:at(12,-36)})
+timed('moose','elkTurn',{0:east,5:east,5.1:west})
+const elk=group('moose',group('edge',group('elkTurn','<g transform="scale(2.3)"><g class="bob">'+use('elk',-14,-16)+'</g></g>')))
+
+// Each coil surfaces a fraction later. The waterline clips the submerged body.
+timed('serpent','spray',{0:off,1.3:off+';'+scale(.3),1.85:on,2.7:off+';'+scale(1.3)})
+timed('serpent','wake',{0:off,7.6:off+';'+scale(.45),8.6:on,11.8:off+';'+scale(1.6)})
+const scales='<path fill="none" stroke="#348779" stroke-width="13" d="M-24 8Q0-60 24 8"/><path fill="none" stroke="#89c6a9" stroke-width="3" d="M-24 8Q0-60 24 8"/>'
+timed('serpent','drift',{0:at(-7),12:at(7)})
+const snake=group('serpent',`<svg y="0" height="84" overflow="hidden"><svg x="50%" y="84" overflow="visible"><g class="drift"><g class="coil">
+${repeat(4,i=>{
+ const t=i*.6
+ timed('serpent','coil'+i,{0:xy(0,83),[t+.2]:xy(0,83),[t+2.6]:xy(0,0),[t+6]:xy(0,0),[t+10]:xy(0,83)})
+ return place(77-i*55,i===2?6:0,group('coil'+i,i?use('loop'): `<path fill="#297867" d="M-14 5L-28-39-21-60-30-76-10-63 7-64 17-52H35V-38H7L-6-44 4 6Z"/>
+ <path fill="#8fc59e" d="M-2 0L-10-49 14-43 33-46 33-38H5L-5-41 5 0Z"/>
+ ${rect(3,-56,6,5,'ffcd55')+rect(23,-42,3,7,'efffee')}`))
+})}
+<g transform="translate(77 0)"><path class="spray" stroke="#9cdcf0" stroke-width="3" d="M-25-6l-7-8M-18-14v-7M15-8l5-8M27-3l9-4"/></g>
+<path class="wake" fill="none" stroke="#82c7df" stroke-width="2" d="M-93-3q21-5 41 0m12-2q18-4 38 0m18 2q29-6 69 0"/>
+</g></g></svg></svg>`)
+
+// Winged horse and a spear-carrying rider.
+const steed=sprite('steed',`
+......................w..w
+....................wwiiww
+..................wwiiwwwww
+.................wwiiwwkwww
+................wwiiwwwiiwww
+..wwwwwwwwwwwwwwiiwwww..iiig
+.wwiiwwwwwwwwwwwwwww
+ww.iwwwwwwwwwwwwwww
+i..iiwwwwwwwwwwwwww
+...iiiwiiiiiiiiiiwi
+..ii.wi........iw.ii
+.ii...iw......iw...ii
+ii.....iw....iw.....kk
+kk......kk...kk`,(x,y)=>y>=10?(x<5||x>=11&&x<17?'strideA':'strideB'):null)
+const rider=sprite('maiden',`
+..w....ww
+..iwyywi
+...yyyyy
+..yyssks
+..yysso
+.oygiig
+ooygiiggss
+.rrgyyg
+rrgiwwig
+rgggaagg`)
+timed('valkyrie','ride',{0:xy(-105,10),4:at(28,-33),8:at(67,9),13:transform('translate(calc(100% + 110px),-42px)')})
+const valkyrie=anchor(0,'23%',group('valkyrie',group('ride',group('size',`
+<circle class="aura" cy="-4" r="20" fill="url(#warm)"/><g class="bob">${use('steed',-14,-5)}
+<path stroke="#ffd681" d="M1-1L19-21"/><path fill="#fff5c3" d="M15-20L22-24 19-17Z"/>
+${use('maiden',-5,-9)}
+<g class="flap"><path fill="#bfdcec" d="M-1 2L-8-7-27-13-19-7-25-8-16-2-21-3-11 3Z"/>
+<path fill="#fff" d="M-2 0L-9-8-27-13-18-9Z"/></g></g>`))))
+
+// Coordinates here are local to the village. The left door spans x=-24..-18.
+waterCue('door',{0:scale(1),1:transform('scaleX(.12)'),7:transform('scaleX(.12)'),8:scale(1)})
+waterCue('villager',{0:xy(-21,0),1:xy(-21,0),3:xy(-6,2),5:xy(-6,2),7:xy(-21,0)})
+waterCue('outside',pulse(.7,7.3))
+waterCue('tip',{0:tilt(0),3:tilt(0),3.5:tilt(95),4.2:tilt(95),4.7:tilt(0)})
+waterCue('pour',pulse(3.4,4.6))
+waterCue('steamTime',pulse(4,8))
+waterCue('lit',{0:on,3.9:on,4.3:off,9:off,11.8:on})
+const douse=group('bucket',`
+${rect(-24,-10,6,10,'ffbd66')}
+<g transform="translate(-24 0)"><g class="door">${rect(0,-10,6,10,'433032')+rect(4,-5,1,1,'b37a46')}</g></g>
+<g class="outside"><g class="villager">
+<g transform="scale(.67) translate(-7 -19)">${use('hero')}</g>
+<g transform="translate(5 -6)"><g class="tip">${rect(-2,0,4,5,'819cb0')+rect(-3,0,6,1,'d7f0ff')+rect(-2,1,4,1,'488ccc')}</g></g>
+</g></g>
+<path class="pour" fill="#87e0ff" d="M-2-6Q6-13 9 2L6 0 4 4 3-1 0 0Q4-6-2-4Z"/>
+<g class="steamTime">${repeat(3,i=>`<g class="spark" style="animation-delay:-${i*.6}s">${rect(i*3,-1,3,3,'dceaf2')}</g>`)}</g>
+`)
+const additions=penguinArt+elkArt+steed+rider+'<g id="loop">'+scales+'</g><g id="bee">'+rect(-3,-3,4,3,'d1eaff')+rect(-3,0,7,4,'ffcd52')+rect(0,0,2,4,'342034')+'</g>'
+skitCSS+=`@keyframes flutterBee{from{transform:translate(-5px,8px)}to{transform:translate(6px,-9px)}}
+.buzz{animation:flutterBee .32s steps(4) infinite alternate}
+@media(max-width:700px){.coil{transform:scale(.62)}}`
+
+// A negative delay advances the incoming comet. The impact and fires start at touchdown.
+const cometAt=278
 const eventStyles=`
+.rolling{--lip:104px;--end:138px;--top:-96px}
+@media(max-width:700px),(max-height:550px){.rolling{--lip:78px;--end:103px;--top:-69px}}
+@media(max-width:480px){.rolling{--lip:52px;--end:69px;--top:-60px}}
+@keyframes wind{to{transform:skewX(3deg)}}
+.sway{animation:wind 4.7s ease-in-out infinite alternate}
+@keyframes gleaming{to{opacity:.27;transform:translateX(9px)}}
+.glints{animation:gleaming 4.5s ease-in-out infinite alternate}
+@keyframes dim{0%,68%,77%,100%{opacity:1}72%,82%{opacity:.63}}
+.lamps{animation:dim 11s steps(3) infinite}
+.aura{animation:dim 2.8s linear infinite;fill-opacity:.6}
+@keyframes vapor{0%,65%,100%{opacity:0}12%{opacity:.46}65%,100%{transform:translate(6px,-5px) scale(1.7)}}
+.frost{animation:vapor 5s steps(9) infinite}
+@keyframes rise{from{opacity:0}25%{opacity:.35}to{opacity:0;transform:translate(10px,-18px) scale(1.5)}}
+.haze{animation:rise 5s steps(14) infinite}
+@keyframes scatter{to{opacity:0;transform:translate(-7px,-4px)}}
+.snowDust{animation:scatter .4s steps(4) infinite}
+@keyframes wag{0%,68%,84%,100%{transform:rotate(0)}76%,92%{transform:rotate(37deg)}}
+.tail{transform-origin:5px 7px;animation:wag 5s steps(4) infinite}
+@keyframes twitch{0%,83%,90%,100%{transform:rotate(0)}86%{transform:rotate(35deg)}}
+.ear{transform-origin:22px 2px;animation:twitch 7s steps(2) infinite}
+@keyframes gait{from{transform:skewX(-19deg)}to{transform:skewX(19deg)}}
+.strideA,.strideB{transform-origin:0 11px;animation:gait .42s steps(4) infinite alternate}
+.strideB{animation-direction:alternate-reverse}
 @keyframes shakePines{
  0%,1%,100%{transform:skewX(0)}
  .16%{transform:skewX(13deg)}.36%{transform:skewX(-9deg)}
@@ -458,12 +773,12 @@ const eventStyles=`
 .ripple{opacity:0;animation:swell 240s linear infinite}
 @media(max-width:700px){.hull{transform:scale(.78)}}
 @media(max-width:480px){.hull{transform:scale(.6)}}
-@keyframes awake{0%,39.7%,100%{opacity:1}40%,99.7%{opacity:0}}
-@keyframes asleep{0%,39.7%,100%{opacity:0}40%,99.7%{opacity:1}}
+@keyframes awake{0%,100%{opacity:1}40%{opacity:0}}
+@keyframes asleep{0%,100%{opacity:0}40%{opacity:1}}
 @keyframes breathe{to{transform:scaleY(.94)}}
 @keyframes doze{0%,100%{opacity:.24;transform:translateY(0)}50%{opacity:.95;transform:translateY(-5px)}}
-.awake{animation:awake 300s linear infinite}
-.bear.nap{animation:asleep 300s linear infinite}
+.awake{animation:awake 300s steps(1) infinite}
+.bear.nap{animation:asleep 300s steps(1) infinite}
 .breathing{animation:breathe 2.6s ease-in-out infinite alternate}
 .zzz{animation:doze 3.6s ease-in-out infinite}
 @media(max-width:700px),(max-height:550px){.letters{transform:translate(17px,-4px) scale(.75)}}
@@ -501,7 +816,7 @@ const eventStyles=`
  .4%{transform:translate(calc(80% + 120px),8px)}
  .5%,100%{transform:translate(calc(100% + 200px),-10px)}
 }
-.flight{transform:translateX(-200px);animation:crossing 3600s linear 3600s infinite}
+.flight{transform:translateX(-200px);animation:crossing 3600s linear 3641s infinite}
 .team{transform:scale(3)}
 @media(max-width:700px),(max-height:550px){.team{transform:scale(2)}}
 `
@@ -537,14 +852,13 @@ const motionStyles = `
 @keyframes ignite{0%,5.5%,100%{opacity:0}.25%,3%{opacity:1}}
 @keyframes burst{0%{opacity:1;transform:scale(.3)}.35%,100%{opacity:0;transform:scale(1.7)}}
 .comet,.burn,.impact{opacity:0}
-.comet{animation:descent 300s linear infinite}
-.burn{animation:ignite 300s linear 300s infinite}
-.impact{animation:burst 300s ease-out 300s infinite}
+.comet{animation:descent 300s linear ${cometAt-300}s infinite}
+.burn{animation:ignite 300s linear ${cometAt}s infinite}
+.impact{animation:burst 300s ease-out ${cometAt}s infinite}
 `
-const skySeed = seed
-const patrol = animated => group('regular',group('rest',group('hideForBolt',group('party',
- (animated ? specialHero : walker)+anchor(12,0,animated ? specialWolf : hound)))))
-const sceneSvg=animated=>`<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" shape-rendering="crispEdges">
+const patrol = group('regular',group('rest',group('hideForBolt',group('party',
+ specialHero+anchor(12,0,specialWolf)))))
+const sceneSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" shape-rendering="crispEdges">
 <style>
 .size{transform:scale(3)} .bear .size{transform:scale(4)}
 @media(max-width:700px),(max-height:550px){.size{transform:scale(2)}.bear .size{transform:scale(2.5)}}
@@ -558,8 +872,10 @@ const sceneSvg=animated=>`<svg xmlns="http://www.w3.org/2000/svg" width="100%" h
 .grove{transform:translateY(-95px)}
 @media(max-width:700px),(max-height:550px){.grove{transform:translateY(-65px) scale(.72)}}
 @media(max-width:420px){.grove{transform:translateY(-52px) scale(.55)}}
-${animated ? motionStyles+eventStyles+skitCSS : '.bear .face{scale:-1 1}'}
-</style><defs>${defs}${animated ? santa+deer+raven+wing+sleepingBear : ''}
+${motionStyles+eventStyles+skitCSS}
+</style><defs>${defs}${santa+deer+raven+wing+sleepingBear+helmet+ball+phantom+troutArt+additions}
+<radialGradient id="gleam"><stop stop-color="#bffbff"/><stop offset="1" stop-color="#46e7ef" stop-opacity="0"/></radialGradient>
+<g id="walkingHero">${walkingHero}</g><g id="walkingWolf">${walkingWolf}</g>
 <rect id="star" width="2" height="2" fill="#94b6d1"/>
 <radialGradient id="starlight"><stop stop-color="#c5faff"/><stop offset=".35" stop-color="#7edfff" stop-opacity=".4"/><stop offset="1" stop-color="#63cbff" stop-opacity="0"/></radialGradient>
 <radialGradient id="warm"><stop stop-color="#ff932c" stop-opacity=".75"/><stop offset="1" stop-color="#ff6c14" stop-opacity="0"/></radialGradient>
@@ -575,8 +891,8 @@ ${repeat(6,i=>rect(1+i*4,-11,1,11,'362932'))}
 <path fill="none" stroke="#996b48" stroke-width="2" d="M-4-10L15-29v-3h-2M26-10L7-29v-3h2"/>
 <path fill="#221e29" d="M6 0v-12h10V0Z"/>
 ${rect(8,-10,6,10,'433032')+rect(12,-5,1,1,'b37a46')}
-<circle cx="-10" cy="-6" r="10" fill="url(#warm)"/>
-${rect(-13,-9,6,6,'af5228')+rect(-12,-8,4,4,'ffdd86')+rect(-11,-8,1,4,'a4592a')+rect(-12,-7,4,1,'a4592a')}
+<g class="lamps"><circle cx="-10" cy="-6" r="10" fill="url(#warm)"/>
+${rect(-13,-9,6,6,'af5228')+rect(-12,-8,4,4,'ffdd86')+rect(-11,-8,1,4,'a4592a')+rect(-12,-7,4,1,'a4592a')}</g>
 </g>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0b1123"/><stop offset=".68" stop-color="#243958"/><stop offset="1" stop-color="#0c1220"/></linearGradient>
 <linearGradient id="light" x2="0" y2="1"><stop stop-color="#47cbba" stop-opacity="0"/><stop offset="1" stop-color="#47cbba" stop-opacity=".31"/></linearGradient>
@@ -590,88 +906,85 @@ ${rect(-13,-9,6,6,'af5228')+rect(-12,-8,4,4,'ffdd86')+rect(-11,-8,1,4,'a4592a')+
 <path fill="#b9efff" d="M-1-18h2v12h2v3h3v2h8v2H6v2H3v3H1v12h-2V6h-2V3h-3V1h-8v-2h8v-2h3v-3h2Z"/>
 <path fill="#fff" d="M-1-8h2v6h1v1h5v2H2v1H1v6h-2V2h-1V1h-5v-2h5v-1h1Z"/>
 </g></svg>
-${animated ? meteors : ''}<svg x="79%" y="8%" overflow="visible"><g transform="scale(4)">${[6,10,12,14,14,16,16,16,16,16,16,14,14,12,10,6].map((w,i)=>rect((16-w)/2,i,w,1,'ffcd88')).join('')+rect(3,10,4,2,'edaf75')+rect(6,12,2,1,'edaf75')+rect(11,4,3,2,'edaf75')}${animated ? moonGlow : ''}</g></svg>
-${animated ? sleigh : ''}
+${meteors}<svg x="79%" y="8%" overflow="visible"><g transform="scale(4)">${[6,10,12,14,14,16,16,16,16,16,16,14,14,12,10,6].map((w,i)=>rect((16-w)/2,i,w,1,'ffcd88')).join('')+rect(3,10,4,2,'edaf75')+rect(6,12,2,1,'edaf75')+rect(11,4,3,2,'edaf75')}${moonGlow+eclipse}</g></svg>
+${sleigh+valkyrie}
 <svg y="100%" overflow="visible"><g class="ground">
 <svg x="62%" overflow="visible">
 <rect transform="translate(-228 0)" x="-100%" y="-200" width="300%" height="200" fill="url(#ridge)"/>
-${animated ? avalanche + '<g transform="translate(0 -180)">'+eruption+'</g>' : ''}
+${avalanche + '<g transform="translate(0 -180)">'+eruption+'</g>'}
 </svg>
-${animated ? rainbow : ''}<rect y="-152" width="100%" height="152" fill="url(#forest)"/>
-${fjord(animated)}<svg x="12%" overflow="visible"><g class="grove">
+${rainbow}<rect y="-152" width="100%" height="152" fill="url(#forest)"/>
+${fjord()+elk}<svg x="12%" overflow="visible"><g class="grove">
 <path fill="#102036" d="M-104 80l45-40 29-8h66l28 8 50 50v13h-218Z"/>
 <path fill="#263b50" d="M-77 56l20-18 25-6h69l26 7 12 13-27-10-73-2-29 3Z"/>
 ${[[-35,1.1],[0,1.55],[36,1.25]].map(([x,s],i)=>`
 <g transform="translate(${x} 38) scale(${s})" fill="#254455">
-${use('tree')}
-${animated ? `<g class="burn" style="animation-delay:${[301,300,302][i]}s">
+<use class="sway" href="#tree" style="animation-delay:-${i*1.6}s"/>
+<g class="burn" style="animation-delay:${cometAt+[1,0,2][i]}s">
 <circle cy="-23" r="25" fill="url(#warm)"/>
 ${repeat(3,j=>`<g transform="translate(${[0,-4,4][j]} ${-25+j*6}) scale(${1.15-j*.16})"><g class="flame" style="animation-delay:-${i*.17+j*.23}s">${use('fire')}</g></g>`)}
 <g class="spark">${rect(-3,-35,2,2,'ffb848')+rect(4,-30,1,2,'ffd977')}</g>
-</g>` : ''}</g>`).join('')}
-${animated ? `<g class="comet">
+</g></g>`).join('')}
+<g class="comet">
 <circle r="23" fill="url(#warm)"/>
 <path fill="#f36432" d="M-6 0L32-96 6 3Z"/>
 <path fill="#ffb947" d="M-4 0L17-50 5 2Z"/>
 ${rect(-4,-5,9,9,'fff2af')+rect(13,-23,3,3,'ffb765')+rect(4,-32,2,4,'de6531')}
 </g>
 <g class="impact"><circle r="45" fill="url(#warm)"/>${repeat(8,i=>`<g transform="rotate(${i*45})">${rect(-1,10,3,8,'ffca6c')}</g>`)}</g>
-` : ''}</g></svg>
+</g></svg>
 <svg x="82%" overflow="visible"><g class="village">
 <path fill="#122237" d="M-100 38l22-21 10-3 9-14h26l9-5h74l12 9 10 2 22 32v8h-194Z"/>
 <path fill="#31465b" d="M-69 14l10-15h26l9-5h74l12 10-20-4-29 3-34-1-36 3Z"/>
 <g transform="translate(30 -5) scale(-.8 .8)">${use('hall')}</g>
-<g transform="translate(-32 0)">${use('hall')}</g>
-${animated ? wyrm : ''}<g transform="translate(4 3)">
+<g transform="translate(-32 0)">${use('hall')}
+<path fill="#342e39" d="M-16-26v-6h5v6Z"/>
+<g transform="translate(-14 -32)"><path class="haze" fill="#adc4df" d="M0 0h3v-3H0ZM-2-4h3v-2h-3ZM2-8h2v2H2Z"/></g></g>
+${wyrm}<g transform="translate(4 3)"><g class="lit">
 <ellipse rx="23" ry="5" fill="url(#warm)"/>
 <circle class="warmth" cy="-5" r="17" fill="url(#warm)"/>
-${rect(-6,-1,12,2,'43242a')+rect(-4,-2,8,2,'ad4932')}
-<g class="flare"><g class="flame">
+</g>${rect(-6,-1,12,2,'43242a')+rect(-4,-2,8,2,'ad4932')}
+<g class="lit"><g class="flare"><g class="flame">
 <g id="fire">
 <path fill="#ff6827" d="M-4-1v-5h2v-3h1v-4h1v3h2v5h1v-3h1v7Z"/>
 <path fill="#ffce55" d="M-3-1v-3h2v-5h1v3h1v3h1v2Z"/>
 ${rect(-1,-4,2,3,'fff5ad')}
 </g>
 </g>
-</g>${animated ? repeat(3,i=>`<g class="spark" style="animation-delay:-${i*.65}s">${rect(i*2-3,-7-i,1,1,'ffbe4f')}</g>`) : ''}
-</g>
+</g>${repeat(3,i=>`<g class="spark" style="animation-delay:-${i*.65}s">${rect(i*2-3,-7-i,1,1,'ffbe4f')}</g>`)}
+</g></g>${douse}
 </g></svg>
-<rect width="100%" height="100%" fill="#0c1220"/><rect width="100%" height="48" fill="url(#rock)"/>
-${animated ? skits+extraActors+hidePatrol(patrol(true))+hideBear(group('awake',bearActor)+den) : patrol(false)+bearActor}
+${ghost+sword}<rect width="100%" height="100%" fill="#0c1220"/><rect width="100%" height="48" fill="url(#rock)"/>
+${group('sideline',skits+extraActors+hidePatrol(group('hidefetching',group('hidekeg',patrol)))+hideBear(group('hidehoney',group('awake',bearActor)+den))+fetched+barrel+beehive)+tackle+penguin}
 </g></svg>
-${animated ? ravens : ''}
+${ravens}
 <rect class="flakes" x="-10%" y="-120" width="130%" height="130%" fill="url(#flakes)" opacity=".2"/>
 </svg>`.replace(/\r?\n/g,'')
-// A background SVG may not inherit the host document's motion preference.
-// Select an explicitly static SVG from the host CSS as well.
-// Shorten only internal SVG classes. Keep T3 selectors, IDs, keyframe names
-// and decimal values untouched. The generated styles use simple class selectors.
-function compactClasses(scene) {
- const names = new Map()
- function alias(name) {
-   if (!names.has(name)) names.set(name, 'c'+names.size.toString(36))
-   return names.get(name)
- }
- return scene
-   .replace(/<style>(.*?)<\/style>/, style =>
-     style.replace(/\.([a-zA-Z][\w-]*)/g, (_, name) => '.'+alias(name)))
-   .replace(/class="([^"]+)"/g, (_, list) =>
-     'class="'+list.split(' ').map(alias).join(' ')+'"')
+// Compact the generated SVG only. Each namespace has a separate mapping.
+// Prefix keyframes to avoid collisions with CSS shorthand keywords.
+function aliases(prefix) {
+  const names = new Map()
+  return name => {
+    if (!names.has(name)) names.set(name, prefix + names.size.toString(36))
+    return names.get(name)
+  }
 }
-const svg = compactClasses(sceneSvg(true))
-seed = skySeed
-const staticSvg = compactClasses(sceneSvg(false).replace('</style>', `
- *{animation:none!important}
- .party{transform:translateX(7%)}
- .bear{transform:translateX(90%)}
- .polaris{opacity:.85}
- .spark{opacity:0}
-</style>`.replace(/\r?\n/g, '')))
-const image = scene => 'url("data:image/svg+xml,' + scene.replaceAll('<','%3C').replaceAll('>','%3E').replaceAll('#','%23').replaceAll('"',"'") + '")'
+function compactScene(scene) {
+  const cls = aliases('c'), keyframe = aliases('k'), id = aliases('i')
+  return scene
+    .replace(/<style>(.*?)<\/style>/, style => style
+      .replace(/\.([a-zA-Z][\w-]*)/g, (_, name) => '.'+cls(name))
+      .replace(/(@keyframes |animation:)([\w-]+)/g, (_, prefix, name) => prefix+keyframe(name)))
+    .replace(/class="([^"]+)"/g, (_, list) => 'class="'+list.split(' ').map(cls).join(' ')+'"')
+    .replace(/( id="|href="#|url\(#)([\w-]+)/g, (_, prefix, name) => prefix+id(name))
+}
+// A literal closing style tag would end the standalone HTML stylesheet.
+const svg = compactScene(sceneSvg).replaceAll('</style>', '%3C/style>').replaceAll('#','%23').replaceAll('"',"'")
+const image = 'url("data:image/svg+xml,' + svg + '")'
 const area = '[data-workspace-area="conversation"]'
 const css = `${area}{position:relative;isolation:isolate;overflow:clip}
-${area}::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent 8%,#080f1fb3 24%,#080f1fb3 76%,transparent 92%),${image(svg)} center/100% 100% no-repeat}
-@media(prefers-reduced-motion:reduce){${area}::before{background-image:linear-gradient(90deg,transparent 8%,#080f1fb3 24%,#080f1fb3 76%,transparent 92%),${image(staticSvg)}}}
+${area}::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent 8%,#080f1fb3 24%,#080f1fb3 76%,transparent 92%),${image} center/100% 100% no-repeat}
+@media(prefers-reduced-motion:reduce){${area}::before{background:radial-gradient(ellipse at top right,#18404b,transparent 65%),radial-gradient(ellipse at bottom left,#282744,transparent 60%),#0d1526}}
 .messages-timeline-scroll{background-color:transparent!important}
 .chat-markdown{text-shadow:0 1px 3px #050914,0 0 5px #050914}`
 

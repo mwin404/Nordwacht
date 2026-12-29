@@ -18,33 +18,47 @@ The single JSON file includes the palette, artwork and animation. It needs no se
 
 The characters stay near the lower corners to keep the middle of the chat clear. Reloading the scene restarts all timers.
 
-The fjord stays visible between the wooded banks, even with reduced motion enabled. With animations on, a longship crosses the water every 20 minutes.
+The fjord stays visible between the wooded banks. A longship crosses the water every 20 minutes.
 
 | Event | First appearance (min:sec) | Repeats every |
 | --- | ---: | ---: |
 | North Star | 0:03 | 2 min 30 sec |
 | Odin's ravens, Hugin and Munin | 1:15 | 1 min 15 sec |
+| The Viking throws a stick and the wolf retrieves a whole pine | 1:50 | 10 min |
 | Bear sleeps for three minutes | 2:00 | 5 min |
+| Glowing wolf eyes | 2:11 | 15 min |
+| Jumping trout | 3:37 | 3 min |
 | Avalanche | 4:00 | 4 min |
-| Comet and three burning pines | 5:00 | 5 min |
+| Comet and three burning pines | 4:38 | 5 min |
+| Football Viking tackles the Viking, wolf and bear | 6:30 | 15 min |
+| Penguin belly slide | 7:16 | 7 min |
 | Shooting star shower | 8:05 | 8 min |
+| A villager leaves the left longhouse and douses the campfire | 9:50 | 9 min |
+| Bees chase the bear away from a hive | 11:00 | 10 min |
 | Wolf's pit stop | 12:00 | 12 min |
+| Viking ghost | 13:15 | 13 min |
 | Drinking horn | 15:30 | 15 min |
+| A moose steps out of the forest | 16:28 | 16 min |
+| Glowing sword | 17:33 | 17 min |
 | Snowman and the wolf | 18:11 | 18 min |
-| Longship on the fjord | 20:06 | 20 min |
+| The Viking chases a runaway barrel | 19:00 | 15 min |
+| Longship on the fjord | 20:17 | 20 min |
 | Stolen drumstick | 22:41 | 22 min |
 | Fire-breathing dragon | 25:35 | 25 min |
+| Lunar eclipse | 26:16 | 26 min |
+| A giant sea serpent surfaces in the fjord | 29:44 | 29 min |
+| A Valkyrie rides a winged horse | 31:31 | 31 min |
 | Bear scare | 33:24 | 33 min |
 | UFO abduction | 37:42 | 37 min |
 | Bifröst | 40:20 | 40 min |
 | Blood moon and howling wolf | 45:50 | 45 min |
 | Thor's lightning | 46:00 | 45 min |
 | Fenrir | 55:18 | 55 min |
-| Santa and two reindeer | 60:00 | 60 min |
+| Santa and two reindeer | 60:41 | 60 min |
 | Volcanic eruption | 70:32 | 70 min |
 | Golden Viking for 30 seconds | 181:10 | 3 hours |
 
-Enable **Reduce Motion** in your operating system and reload the client for a still scene with the star visible. This also helps if you prefer to avoid continuous animation on battery power. CPU usage has not been benchmarked.
+Enable **Reduce Motion** in your operating system and reload the client to replace the entire village scene with a still blue, teal and violet gradient. CPU usage has not been benchmarked.
 
 ## Preview and troubleshooting
 
