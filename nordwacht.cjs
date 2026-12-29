@@ -1,4 +1,5 @@
 const fs = require('node:fs')
+// Sprite rows use one letter per color and dots for transparent pixels.
 const colors = {k:'131726',d:'382338',b:'713839',r:'c54c2f',o:'ff923e',y:'ffda83',s:'e8a36a',w:'e7f6f7',i:'87bdce',g:'476585',a:'263654',f:'563335',h:'97553b',t:'cf8756'}
 function sprite(id,rows){
  const paths={}
@@ -64,6 +65,7 @@ kkhhhhhffffffffffffffhhhk
 ...kkkk..........kkk`)
 const rect=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#${c}"/>`
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+// A fixed seed keeps the forest and sky identical across builds.
 let seed=92
 const rand=n=>(seed=seed*16807%2147483647)%n
 const use=(id,x=0,y=0)=>`<use href="#${id}" x="${x}" y="${y}"/>`
@@ -171,6 +173,52 @@ ${repeat(3,i=>`<g class="spark" style="animation-delay:-${i*.65}s">${rect(i*2-3,
 </svg>
 <rect class="flakes" x="-10%" y="-120" width="130%" height="130%" fill="url(#flakes)" opacity=".38"/>
 </svg>`.replace(/\r?\n/g,'')
-const css='[data-workspace-area="conversation"]{position:relative;isolation:isolate;overflow:clip}[data-workspace-area="conversation"]::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent,#080f1f66 32%,#080f1f66 68%,transparent),url("data:image/svg+xml,'+svg.replaceAll('<','%3C').replaceAll('>','%3E').replaceAll('#','%23').replaceAll('"',"'")+'") center/100% 100% no-repeat}.messages-timeline-scroll{background-color:transparent!important}.chat-markdown{text-shadow:0 1px 3px #050914,0 0 5px #050914}'
-fs.writeFileSync('nordwacht.json',JSON.stringify({name:'Nordwacht',appearance:'dark',canvas:'#0d1526',accent:'#ffb668',colors:{sidebar:'#0b1220',codeBackground:'#0c1322',messageSurface:'#233450',text:'#f4f6ff'},css}))
-fs.writeFileSync('nordwacht.html','<style>body{margin:0}main{height:100vh}'+css+'</style><main data-workspace-area="conversation"></main>')
+// A background SVG may not inherit the host document's motion preference.
+// Select an explicitly static SVG from the host CSS as well.
+const staticSvg = svg.replace('</style>', `
+ *{animation:none!important}
+ .party{transform:translateX(15%)}
+ .bear{transform:translateX(85%)}
+ .polaris{opacity:.85}
+ .spark{opacity:0}
+</style>`.replace(/\r?\n/g, ''))
+const image = scene => 'url("data:image/svg+xml,' + scene.replaceAll('<','%3C').replaceAll('>','%3E').replaceAll('#','%23').replaceAll('"',"'") + '")'
+const area = '[data-workspace-area="conversation"]'
+const css = `${area}{position:relative;isolation:isolate;overflow:clip}
+${area}::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent,#080f1f66 32%,#080f1f66 68%,transparent),${image(svg)} center/100% 100% no-repeat}
+@media(prefers-reduced-motion:reduce){${area}::before{background-image:linear-gradient(90deg,transparent,#080f1f66 32%,#080f1f66 68%,transparent),${image(staticSvg)}}}
+.messages-timeline-scroll{background-color:transparent!important}
+.chat-markdown{text-shadow:0 1px 3px #050914,0 0 5px #050914}`
+
+const theme = {
+  version: 1,
+  id: 'nordwacht',
+  name: 'Nordwacht',
+  appearance: 'dark',
+  author: 'mwin404',
+  description: 'An animated Viking village at night with a wolf, a bear and the North Star. Supports reduced motion.',
+  colors: {
+    canvas: '#0d1526',
+    accent: '#ffb668',
+    sidebar: '#0b1220',
+    codeBackground: '#0c1322',
+    messageSurface: '#233450',
+    text: '#f4f6ff'
+  },
+  css
+}
+
+const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nordwacht · T3 Code theme preview</title>
+<style>body{margin:0;background:${theme.colors.canvas}}main{height:100dvh}${css}</style>
+</head>
+<body><main data-workspace-area="conversation" role="img" aria-label="A Viking and a wolf near a village under the northern lights"></main></body>
+</html>
+`
+const path = require('node:path')
+fs.writeFileSync(path.join(__dirname, 'nordwacht.json'), JSON.stringify(theme, null, 2) + '\n')
+fs.writeFileSync(path.join(__dirname, 'nordwacht.html'), html)

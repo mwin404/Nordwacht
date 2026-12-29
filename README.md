@@ -1,25 +1,35 @@
-# Nordwacht für T3 Code
+# Nordwacht for T3 Code
 
-Ein animiertes, dunkles Pixel-Art-Theme. Ein Wikinger und sein Wolf ziehen vor einer Siedlung mit zwei Langhäusern vorbei. Ein Bär streift am Waldrand entlang. Über den Bergen leuchtet alle zweieinhalb Minuten der Nordstern auf.
+A dark, animated pixel art theme for [T3 Code](https://t3.codes). A Viking and a wolf patrol a snowy ridge while a bear wanders past two firelit longhouses. Watch the sky above the left peak for the North Star.
 
-![Nordwacht mit Wikinger, Wolf, Bär und Lagerfeuer](assets/nordwacht.png)
+**[Get the theme JSON](https://raw.githubusercontent.com/mwin404/Nordwacht/master/nordwacht.json)** · [Preview file](nordwacht.html) · [Report a problem](https://github.com/mwin404/Nordwacht/issues/new)
 
-## Installation
+![Night scene with a Viking, wolf and bear beneath the North Star, with a fire between two longhouses](assets/nordwacht.png)
 
-1. [nordwacht.json](nordwacht.json) öffnen und den vollständigen Inhalt kopieren.
-2. In T3 Code unter **Settings → Themes → Import theme** einfügen und bestätigen.
-3. **Nordwacht** auswählen und den dunklen Modus aktivieren.
+## Install
 
-Die Animation steckt vollständig im Theme. Für die Nutzung sind keine weiteren Dateien erforderlich.
+1. Open the **theme JSON** above and copy the entire file.
+2. In T3 Code, open **Settings → Themes → Import theme** and paste the JSON.
+3. Confirm the import, select **Nordwacht** and use dark mode.
 
-## Vorschau und Anpassung
+The single JSON file includes the palette, artwork and animation. It needs no separate image, script or network request. Use a desktop or web client with custom theme CSS support. Mobile theming is not supported.
 
-Für eine animierte Vorschau [nordwacht.html](nordwacht.html) herunterladen und lokal im Browser öffnen. Die Vorschau zeigt den Hintergrund ohne Chatoberfläche.
+## Motion and readability
 
-Die Pixelgrafiken und Animationen sind in [nordwacht.cjs](nordwacht.cjs) definiert. Nach Änderungen im Projektordner mit Node.js neu erzeugen.
+The North Star appears about three seconds after the scene loads and returns every 150 seconds. The center of the scene is shaded to keep messages readable.
 
-```sh
-node nordwacht.cjs
-```
+Enable **Reduce Motion** in your operating system and reload the client for a still scene with the star visible. This also helps if you prefer to avoid continuous animation on battery power. CPU usage has not been benchmarked.
 
-Der Befehl überschreibt die JSON- und HTML-Datei. Der Generator benötigt keine zusätzlichen Pakete.
+## Preview and troubleshooting
+
+Download [nordwacht.html](nordwacht.html) and open it locally in a browser to see the background without the chat interface. The screenshot above shows the same standalone scene.
+
+- **Colors changed but the scene is missing?** Check that your client supports imported theme CSS and that you copied the whole JSON file.
+- **Want to switch back?** Select your previous theme in Settings.
+- **Found a rendering issue?** Include your client version, operating system, window size and motion preference in the [issue](https://github.com/mwin404/Nordwacht/issues). Crop out private messages and project names.
+
+## Development
+
+See [Contributing](CONTRIBUTING.md) for build instructions and [Changelog](CHANGELOG.md) for updates.
+
+Nordwacht is an independent community theme by [mwin404](https://github.com/mwin404). The artwork and generator were developed with AI assistance. No open-source license has been granted.

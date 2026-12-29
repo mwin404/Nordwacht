@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+nordwacht.html linguist-generated=true
+nordwacht.json linguist-generated=true
