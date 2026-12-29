@@ -229,7 +229,80 @@ ${rect(0,-2,2,6,'fff1aa')+rect(4,1,3,3,'f3aa74')}
 <g class="soot" fill="#b9c9d4"><path d="M-3-22h3v-3h-3Z"/><path d="M1-23h2v-2H1Z"/></g>
 </g></g></g>`
 
+const raven = sprite('raven',`
+.............iiii
+............igkkka
+..........igakkykkggg
+...gggggggakkkkkkkkkkk
+gaakkkkkkkkkkkkkk
+..aaakkkkkkkkkkk
+...akkkkaaaaakk
+..akk.....kkk`)
+const wing = sprite('wing',`
+iii
+.gaig.ig
+..akkgaagi
+...gkkkkkaag
+..gaakkkkkkag
+....aakkkkkkk
+......aakkkkkk
+........aakkkk
+.........aakk`)
+const ravens = ['hugin','munin'].map((name,i)=>`
+<svg y="${i ? 52 : 48}%" overflow="visible">
+<g class="ravenFlight ${name}"><g class="ravenSize">
+<g class="flap" transform-origin="0 0">${use('wing',-11,-9)}</g>
+${use('raven',-11,-4)}
+</g></g></svg>`).join('')
+const sleepingBear=sprite('sleepingBear',`
+........kkkkkkkkk
+......kkthhhhhhhtkk
+....kkthhhhhhhhhhhhk
+...kthhhhhhhhhhhhhttkkk..kk
+..khhhhhhhhhhhhhhhkhthkkkhhk
+.khhhhhhhhhhhhffhhkffhhttthk
+kkhhhhtthhhhfffffhhhhhhhhhthk
+kfhhhtthhfffffffffhhtkkkhttkkk
+kkhhhhhffffffffffffhhhhttttkkk
+.khhhhfffffffddfffffhhhhttttfk
+.kffhhffffffddddffhhhhhffffkk
+..kkfffffffkkkkkkfftttfkkttfk
+....kkkkkkk......kkkkkkkkkkk`)
+const den=`<svg x="91%" overflow="visible"><g class="bear nap">
+<g class="size"><g class="breathing" transform-origin="0 0">
+<g transform="scale(-1 1)">${use('sleepingBear',-14,-13)}</g></g></g>
+<g class="letters" fill="#c1d9ef">${repeat(4,i=>`
+<g transform="translate(${-31-i*11} ${-36-i*7}) scale(${1+i*.2})">
+<path class="zzz" style="animation-delay:-${(4-i)*.65}s" d="M0 0h6v2L2 6h4v2H0V6l4-4H0Z"/>
+</g>`)}</g></g></svg>`
 const eventStyles=`
+@keyframes awake{0%,39.7%,100%{opacity:1}40%,99.7%{opacity:0}}
+@keyframes asleep{0%,39.7%,100%{opacity:0}40%,99.7%{opacity:1}}
+@keyframes breathe{to{transform:scaleY(.94)}}
+@keyframes doze{0%,100%{opacity:.24;transform:translateY(0)}50%{opacity:.95;transform:translateY(-5px)}}
+.awake{animation:awake 300s linear infinite}
+.bear.nap{animation:asleep 300s linear infinite}
+.breathing{animation:breathe 2.6s ease-in-out infinite alternate}
+.zzz{animation:doze 3.6s ease-in-out infinite}
+@media(max-width:700px),(max-height:550px){.letters{transform:translate(17px,-4px) scale(.75)}}
+@keyframes ravenPass{
+ 0%{transform:translate(-36px,0)}
+ 3%{transform:translate(calc(25% - 18px),-12px)}
+ 6%{transform:translate(50%,7px)}
+ 9%{transform:translate(calc(75% + 18px),-7px)}
+ 12%,100%{transform:translate(calc(100% + 36px),0)}
+}
+@keyframes wingbeat{
+ 0%,24%,48%{transform:scaleY(1)}
+ 12%,36%{transform:scaleY(-.95)}
+ 60%,88%{transform:scaleY(.28)}
+}
+.ravenFlight{transform:translateX(-36px);animation:ravenPass 75s linear 75s infinite}
+.munin{animation-delay:75.95s}
+.ravenSize{transform:scale(2)}
+.flap{animation:wingbeat 2.4s steps(4) infinite}
+.munin .flap{animation-duration:2.1s}
+@media(max-width:700px){.ravenSize{transform:scale(1.5)}}
 @keyframes slide{
  0%,1.8%,100%{opacity:0}
  0%{transform:translate(0,0) scale(.25)}
@@ -270,7 +343,7 @@ const sceneSvg=animated=>`<svg xmlns="http://www.w3.org/2000/svg" width="100%" h
 .polaris{opacity:0;animation:polaris 150s ease-in-out 3s infinite}
 @keyframes snow{to{transform:translate(-42px,120px)}}
 .party{animation:travel 30s linear infinite}.party .face{animation:turn 30s steps(1) infinite}
-.bear{animation:patrol 23s linear infinite}.bear .face{animation:turn 23s steps(1) infinite;scale:-1 1}
+.bear{animation:patrol 20s linear infinite}.bear .face{animation:turn 20s steps(1) infinite;scale:-1 1}
 .leg{animation:step .32s steps(2) infinite alternate}.l1{animation-direction:alternate-reverse}
 .bob{animation:hop .32s steps(2) infinite alternate}
 .bear .leg,.bear .bob{animation-duration:.52s}
@@ -300,7 +373,7 @@ const sceneSvg=animated=>`<svg xmlns="http://www.w3.org/2000/svg" width="100%" h
 .burn{animation:ignite 300s linear 300s infinite}
 .impact{animation:burst 300s ease-out 300s infinite}
 ${animated ? eventStyles+skitCSS : ''}
-</style><defs>${defs}${animated ? santa+deer : ''}
+</style><defs>${defs}${animated ? santa+deer+raven+wing+sleepingBear : ''}
 <radialGradient id="starlight"><stop stop-color="#c5faff"/><stop offset=".35" stop-color="#7edfff" stop-opacity=".4"/><stop offset="1" stop-color="#63cbff" stop-opacity="0"/></radialGradient>
 <radialGradient id="warm"><stop stop-color="#ff932c" stop-opacity=".75"/><stop offset="1" stop-color="#ff6c14" stop-opacity="0"/></radialGradient>
 <g id="hall">
@@ -378,8 +451,10 @@ ${repeat(3,i=>`<g class="spark" style="animation-delay:-${i*.65}s">${rect(i*2-3,
 </g></svg>
 <rect width="100%" height="100%" fill="#0c1220"/><rect width="100%" height="48" fill="url(#rock)"/>
 ${animated ? skits : ''}<g class="regular"><g class="rest"><g class="hideForBolt"><g class="party">${actor('hero',0,22,22,[4,10],'713839')}<svg x="12%" overflow="visible">${actor('wolf',0,26,16,[6,9,15,18],'476585')}</svg></g></g></g></g>
-<g transform="scale(1 1)">${actor('bear',0,28,19,[3,7,16,19],'563335')}</g>
+<g class="awake">${actor('bear',0,28,19,[3,7,16,19],'563335')}</g>
+${animated ? den : ''}
 </g></svg>
+${animated ? ravens : ''}
 <rect class="flakes" x="-10%" y="-120" width="130%" height="130%" fill="url(#flakes)" opacity=".2"/>
 </svg>`.replace(/\r?\n/g,'')
 // A background SVG may not inherit the host document's motion preference.

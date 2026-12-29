@@ -21,6 +21,8 @@ The characters stay near the lower corners to keep the middle of the chat clear.
 | Event | First appearance (min:sec) | Repeats every |
 | --- | ---: | ---: |
 | North Star | 0:03 | 2 min 30 sec |
+| Odin's ravens, Hugin and Munin | 1:15 | 1 min 15 sec |
+| Bear sleeps for three minutes | 2:00 | 5 min |
 | Avalanche | 4:00 | 4 min |
 | Comet and three burning pines | 5:00 | 5 min |
 | Wolf's pit stop | 12:00 | 12 min |

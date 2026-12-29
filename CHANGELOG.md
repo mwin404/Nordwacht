@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- The bear patrols for two minutes, then curls up for three minutes under four floating Zs.
+- Hugin and Munin fly across the middle of the sky every 75 seconds.
+
 ## 1.0.0
 
 - Add three staggered patrol scenes with a wolf, a drinking horn and Thor's lightning.
