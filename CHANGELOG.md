@@ -1,7 +1,11 @@
 # Changelog
 
-## Current
+## 1.0.0
 
+- Add three staggered patrol scenes with a wolf, a drinking horn and Thor's lightning.
+- Keep the action low and near the edges of the chat, with a darker reading area.
+- Add a five-minute comet cycle with three burning pines on the left hillside.
+- Extend the bear's patrol, add an avalanche every four minutes and fly Santa across the sky every hour.
 - Export the T3 Code v1 import format with theme ID, author and description.
 - Show a still scene when reduced motion is enabled.
 - Add an English installation guide and reproducible build checks.

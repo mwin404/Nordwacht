@@ -2,13 +2,13 @@
 
 A dark, animated pixel art theme for [T3 Code](https://t3.codes). A Viking and a wolf patrol a snowy ridge while a bear wanders past two firelit longhouses. Watch the sky above the left peak for the North Star.
 
-**[Get the theme JSON](https://raw.githubusercontent.com/mwin404/Nordwacht/master/nordwacht.json)** · [Preview file](nordwacht.html) · [Report a problem](https://github.com/mwin404/Nordwacht/issues/new)
+**[Download Nordwacht](https://github.com/mwin404/Nordwacht/releases/latest/download/nordwacht.json)** · [View JSON](https://raw.githubusercontent.com/mwin404/Nordwacht/master/nordwacht.json) · [Preview file](nordwacht.html) · [Report a problem](https://github.com/mwin404/Nordwacht/issues/new)
 
 ![Night scene with a Viking, wolf and bear beneath the North Star, with a fire between two longhouses](assets/nordwacht.png)
 
 ## Install
 
-1. Open the **theme JSON** above and copy the entire file.
+1. Download the theme above and copy the contents of the JSON file, or use **View JSON** to copy it directly.
 2. In T3 Code, open **Settings → Themes → Import theme** and paste the JSON.
 3. Confirm the import, select **Nordwacht** and use dark mode.
 
@@ -16,7 +16,17 @@ The single JSON file includes the palette, artwork and animation. It needs no se
 
 ## Motion and readability
 
-The North Star appears about three seconds after the scene loads and returns every 150 seconds. The center of the scene is shaded to keep messages readable.
+The characters stay near the lower corners to keep the middle of the chat clear. Reloading the scene restarts all timers.
+
+| Event | First appearance (min:sec) | Repeats every |
+| --- | ---: | ---: |
+| North Star | 0:03 | 2 min 30 sec |
+| Avalanche | 4:00 | 4 min |
+| Comet and three burning pines | 5:00 | 5 min |
+| Wolf's pit stop | 12:00 | 12 min |
+| Drinking horn | 15:30 | 15 min |
+| Thor's lightning | 46:00 | 45 min |
+| Santa and two reindeer | 60:00 | 60 min |
 
 Enable **Reduce Motion** in your operating system and reload the client for a still scene with the star visible. This also helps if you prefer to avoid continuous animation on battery power. CPU usage has not been benchmarked.
 
