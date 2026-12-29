@@ -63,28 +63,31 @@ kkhhhhhffffffffffffffhhhk
 ..kfffffkkkkkkkkfffffk
 ..kffffk........kfffk
 ...kkkk..........kkk`)
-const rect=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#${c}"/>`
+// Pixel rectangles use integer coordinates. Percent positions stay on <use>.
+const rect=(x,y,w,h,c)=>h ? `<path fill="#${c}" d="M${x} ${y}h${w}v${h}H${x}Z"/>` : ''
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 // A fixed seed keeps the forest and sky identical across builds.
 let seed=92
 const rand=n=>(seed=seed*16807%2147483647)%n
-const use=(id,x=0,y=0)=>`<use href="#${id}" x="${x}" y="${y}"/>`
+const use=(id,x=0,y=0)=>`<use href="#${id}"${x ? ' x="'+x+'"' : ''}${y ? ' y="'+y+'"' : ''}/>`
 const tree='<g id="tree"><path d="M-1 0v-7h-9v-2h2v-3h2v-3h-2v-2h2v-3h2v-3h-2v-2h2v-3h2v-4h1v-4h2v4h1v4h2v3h2v2H4v3h2v3h2v2H6v3h2v3h2v2H1v7Z"/></g>'
-const defs=hero+wolf+bear+tree+`
+const feet = Object.entries({hero:'713839',wolf:'476585',bear:'563335'})
+ .map(([id,color])=>`<g id="${id}Foot">${rect(0,0,3,5,'111521')+rect(1,1,2,3,color)+rect(1,4,4,1,'111521')+rect(2,3,2,1,color)}</g>`).join('')
+const defs=hero+wolf+bear+tree+feet+`
 <pattern id="ridge" width="520" height="200" patternUnits="userSpaceOnUse">
 <path fill="#1e3453" d="M0 180L90 87 134 125 228 20 341 143 420 75 520 180V200H0Z"/>
 <path fill="#314c69" d="M174 81L228 20 279 76 251 62 246 77 218 52 211 69 204 62Z M57 121L90 87 124 117 91 104 85 115 79 110Z"/>
 <path fill="#182943" d="M228 20L341 143 420 75 520 180V200H0V180L91 126 145 164 203 107 239 97 219 80 248 68Z"/>
 </pattern>
 <pattern id="forest" width="420" height="152" patternUnits="userSpaceOnUse">
-${['182e44','112338','0b182a'].map((c,j)=>'<g fill="#'+c+'">'+repeat(15,i=>`<g transform="translate(${i*30+rand(12)} 155) scale(${(20+rand(20)-6*j)/10})">${use('tree')}</g>`)+'</g>').join('')}
+${['182e44','112338','0b182a'].map((c,j)=>'<g fill="#'+c+'">'+repeat(15,i=>`<use href="#tree" transform="translate(${i*30+rand(12)} 155) scale(${(20+rand(20)-6*j)/10})"/>`)+'</g>').join('')}
 </pattern>
 <pattern id="rock" width="96" height="48" patternUnits="userSpaceOnUse">
 ${rect(0,0,96,48,'101725')+rect(0,0,96,4,'66889b')+rect(0,4,96,5,'31506b')+repeat(12,i=>rect(i*8,9,8,rand(4)*3,'20354b'))+repeat(13,i=>rect(rand(23)*4,19+rand(6)*4,8,4,'1a2539'))}
 </pattern>`
-function actor(id,x,width,height,legs,color){
- const stride=legs.map((l,i)=>`<g transform="translate(${l} ${height-5})"><g class="leg l${i%2}">${rect(0,0,3,5,'111521')+rect(1,1,2,3,color)+rect(1,4,4,1,'111521')+rect(2,3,2,1,color)}</g></g>`).join('')
- return `<g class="${id}"><g class="size"><g class="face"><g transform="translate(${-width/2} -${height})">${stride}<g class="bob">${use(id)}</g></g></g></g></g>`
+function actor(id,width,height,legs,body=use(id)){
+ const stride=legs.map((x,i)=>`<use class="leg l${i%2}" href="#${id}Foot" x="${x}" y="${height-5}"/>`).join('')
+ return `<g class="${id}"><g class="size"><g class="face"><g transform="translate(${-width/2} -${height})">${stride}<g class="bob">${body}</g></g></g></g></g>`
 }
 const santa=sprite('santa',`
 ......rrrrrr
@@ -153,8 +156,8 @@ function sequence(index) {
   return (name,frames)=>cue(name,period,start,frames)
 }
 const wolfCue=sequence(0), beerCue=sequence(1), boltCue=sequence(2)
-const walker=actor('hero',0,22,22,[4,10],'713839')
-const hound=actor('wolf',0,26,16,[6,9,15,18],'476585')
+const walker=actor('hero',22,22,[4,10])
+const hound=actor('wolf',26,16,[6,9,15,18])
 const stillHero=walker.replaceAll('class="leg ', 'class="still ').replace('class="bob"','')
 const stillWolf=hound.replaceAll('class="leg ', 'class="still ').replace('class="bob"','')
 const east='transform:scaleX(1)',west='transform:scaleX(-1)'
@@ -275,7 +278,186 @@ const den=`<svg x="91%" overflow="visible"><g class="bear nap">
 <g transform="translate(${-31-i*11} ${-36-i*7}) scale(${1+i*.2})">
 <path class="zzz" style="animation-delay:-${(4-i)*.65}s" d="M0 0h6v2L2 6h4v2H0V6l4-4H0Z"/>
 </g>`)}</g></g></svg>`
+// The three original skits occupy seconds 0–10 and 30–40 of a minute.
+// Give each new character scene its own slot, even after many repeats.
+const episodes = {
+  shower:[8,5,8], snowman:[18,11,6.8], ship:[20,6,20], theft:[22,41,8],
+  dragon:[25,35,12], alarm:[33,24,5.8], saucer:[37,42,10], bridge:[40,20,16],
+  blood:[45,50,9], fenrir:[55,18,5.8], volcano:[70,32,11], gold:[180,70,30]
+}
+const transform = value => 'transform:'+value
+const scale = n => transform('scale('+n+')')
+const xy = (x,y) => transform('translate('+x+'px,'+y+'px)')
+const at = (x,y=0) => transform('translate('+x+'%,'+y+'px)')
+const tilt = n => transform('rotate('+n+'deg)')
+const group=(name,body)=>`<g class="${name}">${body}</g>`
+const anchor=(x,y,body)=>`<svg x="${x}%" y="${y}" overflow="visible">${body}</svg>`
+function timed(event,name,frames,base=''){
+  const [minutes,offset]=episodes[event]
+  cue(name,minutes*60,minutes*60+offset,frames,base)
+}
+function show(event,fade=.4){
+  const duration=episodes[event][2]
+  timed(event,event,{0:off,[fade]:on,[duration-fade]:on,[duration]:off},'opacity:0;')
+}
+for(const event of ['shower','ship','dragon','saucer','bridge','volcano']) show(event)
+for(const name of ['snowman','theft','alarm']){
+  const end=episodes[name][2]
+  show(name,.08)
+  timed(name,'hide'+name,{0:on,.08:off,[end-.08]:off,[end]:on})
+}
+const hidePatrol=body=>group('hidesnowman',group('hidetheft',group('hidealarm',body)))
+// Sky and distant mountains
+const meteors=group('shower',repeat(6,i=>{
+ const start=i*.85
+ timed('shower','meteor'+i,{0:off,[start]:off+';'+xy(0,0),[start+.3]:on,[start+1.9]:off+';'+xy(-180,95)})
+ return anchor(30+i*12,(5+i%3*6)+'%',group('meteor'+i,'<path fill="#90bdd9" d="M0 0l69-35L3 3Z"/>'+rect(0,0,4,4,'fff1c8')))
+}))
+const rainbow=group('bridge',`<svg x="62%" y="-180" overflow="visible">
+<g transform="scale(.5)"><path fill="none" stroke="#e78791" stroke-width="8" d="M0 0Q-134-222-276 134"/>
+<path fill="none" stroke="#ffcd84" stroke-width="7" d="M0 7Q-134-208-276 141"/>
+<path fill="none" stroke="#57ebd2" stroke-width="7" d="M0 14Q-134-194-276 148"/>
+<path fill="none" stroke="#9287ff" stroke-width="7" d="M0 21Q-134-180-276 155"/></g></svg>`)
+timed('volcano','lavaFlow',{0:scale(0),3:scale(1),8:scale(1),11:scale(0)})
+const eruption=group('volcano',`<circle cy="-5" r="52" fill="url(#warm)"/>
+<g class="lavaFlow"><path fill="#ef5627" d="M-5 5L-9-23-4-14 1-47 4-18 12-29 5 5 28 31 16 24 31 43 2 11-9 23-5 10-30 36Z"/>
+<path fill="#ffca55" d="M-2 2L1-27 4 4 13 16 1 7-14 19Z"/></g>
+${repeat(7,i=>`<g transform="rotate(${(i-3)*18})"><g class="spark" style="animation-delay:-${i*.3}s">${rect(-2,-30-i%3*9,4,5,'ffae45')}</g></g>`)}`)
+timed('blood','redMoon',{0:off,1.4:on,7:on,9:off},'opacity:0;')
+const moonGlow=group('redMoon','<circle cx="8" cy="8" r="15" fill="url(#warm)"/><circle cx="8" cy="8" r="7.9" fill="#dc3822" opacity=".92"/><path fill="#a02a2e" d="M2 9h4v3h3v2H5ZM10 3h3v2h-3Z"/>')
+// A passing longship with a striped square sail and round shields.
+timed('ship','voyage',{0:xy(-48,0),20:transform('translate(calc(100% + 48px),0)')})
+const longship=group('ship',`<g class="voyage"><g transform="translate(0 80)"><g class="hull">
+<g class="bob"><path fill="#341e29" d="M-45-21l14 6h29v-46h4v46h29l8-10v-9h9v6h-5v7L32-1h-63Z"/>
+<path fill="#edcda0" d="M-21-54H20L14-23H-27Z"/>
+<path fill="#c34534" d="M-15-54h7l-6 31h-7ZM0-54h7L1-23h-7ZM13-54h7l-6 31H7Z"/>
+${repeat(5,i=>`<circle cx="${i*13-26}" cy="-10" r="5" stroke="#efba61" stroke-width="2" fill="#993628"/>`)}</g>
+${rect(-40,0,78,2,'7cacc4')+rect(-33,5,61,2,'5283a2')}</g></g></g>`)
+// Only the ship moves. Paint the near shore last so it hides the hull at both ends.
+const shoreLayer=body=>`<svg width="100%" height="125" viewBox="0 0 600 125" preserveAspectRatio="none">${body}</svg>`
+// Reflect the same distant treeline below the waterline, compressed vertically.
+const water=shoreLayer(`
+<defs>
+<pattern id="pines" width="124" height="32" patternUnits="userSpaceOnUse">
+<g fill="#234057"><path d="M0 26l41-4 28 5 36-4 19 3v6H0Z"/>
+${[.58,.78,.46,.64,.88,.57,.72,.44,.53].map((s,i)=>`<use href="#tree" transform="translate(${7+i*14} 30) scale(.8 ${s})"/>`).join('')}</g>
+</pattern>
+<g id="treeline"><path fill="url(#pines)" d="M0 0H600V32H0Z"/></g>
+</defs>
+<use href="#treeline" transform="translate(0 30)"/>
+<linearGradient id="depth" x2="0" y2="1"><stop stop-color="#335775"/><stop offset="1" stop-color="#142d47"/></linearGradient>
+<path fill="url(#depth)" d="M8 62H592V107H8Z"/>
+<use href="#treeline" transform="translate(0 76.4) scale(1 -.45)" opacity=".75"/>
+<path fill="#8fb9ce" opacity=".23" d="M40 60l164-3 85 2 123-3 142 6-211 1-158 1Z"/>
+<path fill="#25435d" d="M12 62h242l-19 4h-63l-18 5H12ZM588 62H365l18 5h61l20 4h124Z"/>
+<path fill="#527999" opacity=".65" d="M252 62h118v1H252ZM201 72h46v1h-46ZM283 68h31v1h-31ZM311 77h54v1h-54ZM397 74h43v1h-43ZM139 84h65v1h-65ZM233 90h44v2h-44ZM348 88h38v1h-38ZM438 82h54v1h-54ZM314 97h46v1h-46Z"/>`)
+const banks=shoreLayer(`
+<path fill="#12263c" d="M0 37L43 49 61 61 93 66 118 73 77 76 48 90H0ZM600 38L555 49 528 63 488 72 515 76 585 86H600Z"/>
+<path fill="#0b182a" d="M0 30L39 49 66 81 116 87 90 91 169 103 224 102 258 107 357 105 393 101 457 103 493 90 548 83 568 51 600 36V125H0Z"/>
+<path fill="#213c52" d="M91 91h84l-19 3h-41ZM455 96l45-8h36l-31 6Z"/>
+<path fill="#263e53" d="M117 99l11-12h14l9 16ZM179 105l7-7h9l5 8ZM433 105l11-12h14l8 10Z"/>
+<path fill="#7694a9" d="M123 92l5-5h14l3 4-12-1ZM184 101l2-3h9l1 2ZM440 97l4-4h14l3 4-12-2Z"/>
+<g fill="#0b182a">${[10,28,47,63,536,557,576,594].map((x,i)=>`<use href="#tree" transform="translate(${x} 82) scale(1 ${[2.2,1.8,1.45,.95,1,1.45,2,2.2][i]})"/>`).join('')}</g>`)
+// The peak is at 62% of the scene, or 73⅓% across the fjord. Match the slide's
+// pixel offset so the trees and ripples stay under the snow on narrow screens.
+const shoreline=anchor(73.333,62,`<g transform="translate(-86 0)">
+<g fill="#152e41">${[.72,.94,.8].map((s,i)=>`<g transform="translate(${i*16-16} 0) scale(${s})"><g class="tremor" style="animation-delay:${244+i*.17}s">${use('tree')}</g></g>`).join('')}</g>
+<g class="powder"><path fill="#adc9df" d="M-32 0v-5h6v-5h8v3h6v-7h6v-4h11v5h5v5h8v-4h8v6h6v6Z"/>
+<path fill="#ebf6ff" d="M-25-10h7v3h-7ZM-6-18H5v4H-6ZM18-12h8v3h-8Z"/></g>
+${repeat(3,i=>`<path class="ripple" style="animation-delay:${245+i*1.35}s" stroke="#90c3de" stroke-width="1.5" vector-effect="non-scaling-stroke" fill="none" d="M-100 1Q-84 18-21 19M-16 19Q76 22 100 1"/>`)}
+</g>`)
+const fjord=animated=>`<svg x="18%" y="-125" width="60%" height="125" overflow="hidden">${water}${animated ? shoreline+longship : ''}${banks}</svg>`
+// The dragon approaches the campfire from behind the ridge.
+timed('dragon','swoop',{0:at(-41,-40),3:at(-20,-131),5:at(0,-95),8:at(0,-95),12:at(32,-205)})
+timed('dragon','breath',{0:off,5:off,5.4:on,7.6:on,8:off})
+timed('dragon','flare',{0:scale(1),5:scale(1),6:scale(2.4),9:scale(1)})
+const wyrm=group('dragon',`<g class="swoop">
+<path fill="#498d83" d="M-31-10L-63-4-96-25-74 0-35 9-9 1-5-13 9-9 11-18-4-23-12-34-11-20-20-7Z"/>
+<g class="flap"><path fill="#2c6564" stroke="#64ac99" stroke-width="2" d="M-24-3L-48-49-91-39-71-25-68-10-49-19Z"/></g>
+<path fill="#8fcdb0" d="M-59 0L-49-13-44-5-39-16-33-6-25-18-22-9-13-22-15-6-35 5Z"/>
+<path fill="#68b8a1" d="M-40 3l-7 12h10l-2-5 7-5M-20 1l9 12h8l-9-7V0"/>
+<path fill="#dbb674" d="M-10-18l-12-15 17 10M5-13l3 6 2-7"/>
+${rect(0,-19,4,3,'ffdc65')}<g class="breath">
+<path fill="#ff5224" d="M6-9L20 21 9 16 22 51 9 43 18 90-5 92 3 55-4 60 6 22 0 29Z"/>
+<path fill="#ffd46a" d="M8 3L13 43 8 39 12 92 1 92 7 42Z"/></g></g>`)
+// On the two bear events, replace either the sleeping or walking pose.
+const bearActor=actor('bear',28,19,[3,7,16,19])
+const hideBear=body=>group('hidealarm',group('hideSaucer',body))
+timed('saucer','hideSaucer',{0:on,.5:off,9.5:off,10:on})
+timed('saucer','lift',{0:xy(0,0),2:xy(0,0)+';opacity:1',3.65:xy(0,-107)+';opacity:1',4:xy(0,-118)+';opacity:0',5:xy(0,-118)+';opacity:0',5.1:on,6.5:xy(0,-41)+' rotate(180deg)',7.6:xy(0,0)+' rotate(360deg)',8:xy(0,-9)+' rotate(360deg)',8.5:xy(0,0)+' rotate(360deg)'})
+timed('saucer','beam',{0:off,1:off,2:on,5:on,6:off})
+timed('saucer','saucerShip',{0:xy(145,-205),1.5:xy(0,-139),7:xy(0,-139),10:xy(-140,-550)})
+const closeEncounter=anchor(88,0,group('saucer',`
+<g class="lift" style="transform-origin:0 -29px"><g class="bear" style="animation:none"><g class="size"><g transform="scale(-1 1)">${use('bear',-14,-16)}</g></g></g></g>
+<g class="saucerShip"><path class="beam" fill="#53ffba" fill-opacity=".4" d="M-16 0H16L53 138H-53Z"/>
+<path fill="#6ec7c9" d="M-23-6v-11h7v-7h30v6h8v12Z"/>
+<path fill="#9198bc" d="M-46-5L-23-12H22L46-5V2L18 9H-18L-46 2Z"/>
+${repeat(6,i=>rect(-35+i*13,-4,6,5,'bbffd5'))}</g>`))
+
+// Snowman, stolen drumstick, and bear scare.
+timed('snowman','build',{0:scale(0),.7:scale(.3),1.4:scale(.62),2:scale(1)})
+timed('snowman','builder',{0:at(12),1:at(12.5,-4),2:at(12),6.8:at(12.5)})
+timed('snowman','pee',{0:off,3:off,3.3:on,5.4:on,5.6:off})
+timed('snowman','yellow',{0:off,3.2:off,4:on})
+timed('snowman','hindLeg',{0:tilt(0),2.6:tilt(0),3:tilt(15),5.5:tilt(15),6:tilt(0)})
+const frosty=group('snowman',group('builder',stillHero+`<g class="size"><g transform="translate(19 0)">
+<g class="build"><circle cy="-5" r="5" fill="#aed4e2"/><circle cy="-11" r="4" fill="#d3edf4"/><circle cy="-17" r="3.5" fill="#edfaff"/>
+<path fill="#19233c" d="M-4-20h8v-1H2v-3h-4v3h-2Z"/>
+${rect(1,-18,1,1,'142231')+rect(3,-17,3,1,'ff9739')+rect(-4,-15,8,2,'d44029')}
+<path class="yellow" fill="#e1bd41" d="M3-6h2v5H2Z"/></g>
+<path class="pee" stroke="#ffd14a" stroke-width="1" fill="none" d="M4-3Q9-10 15-6"/>
+</g></g>`+group('size','<g transform="translate(43 0)">'+group('hindLeg',stillWolf.replace('class="size"',''))+'</g>')))
+const ham='<path fill="#fff1ce" d="M0 0h17v4H0Z"/><path fill="#ba4631" d="M-7-7H4L9-2V6L2 10H-9L-14 3V-2Z"/>'+rect(-8,-4,8,3,'ffad5c')
+timed('theft','hold',{0:off,.6:on,2.1:on,2.12:off})
+timed('theft','loot',{0:off,2.1:off,2.12:on,6:on,6.4:off})
+timed('theft','snatch',{0:at(24),2.1:transform('translate(calc(12% + 66px),-9px)'),2.7:at(21),5:at(34),8:at(24.4)})
+timed('theft','swivel',{0:west,2.1:west,2.12:east,5:east,5.02:west})
+timed('theft','chase',{0:at(12),2.2:at(12),2.5:at(12,-15),3:at(13),5:at(20),8:at(12.4)})
+const stolen=group('theft',group('chase',walker+group('hold','<g transform="translate(30 -35)">'+ham+'</g>'))+
+ group('snatch',group('swivel',hound+'<g class="size"><g transform="translate(13 -9) scale(.38)">'+group('loot',ham)+'</g></g>')))
+timed('alarm','flee',{0:at(9),1.5:at(9),1.8:at(9,-14),2.1:at(9),3.7:at(-25),4:at(-25),5.8:at(6)})
+timed('alarm','panicTurn',{0:west,3.7:west,3.71:east})
+timed('alarm','rise',{0:tilt(0),1:tilt(24),2.7:tilt(24),4:tilt(0)})
+timed('alarm','roar',{0:off,1:off,1.3:on,2.2:on,2.6:off})
+const panic=group('alarm',anchor(87,0,`<g class="rise" style="transform-origin:33px 0"><g class="bear" style="animation:none"><g class="size"><g transform="scale(-1 1)">${use('bear',-14,-16)}</g></g></g></g>
+<path class="roar" fill="none" stroke="#ffc482" stroke-width="3" d="M-30-93l-20-14M-34-84h-26M-31-75l-22 10"/>`)+
+ group('flee',group('panicTurn',walker)+anchor(12,0,group('panicTurn',hound))))
+// Color changes only affect the patrolling pair.
+timed('blood','howl',{0:tilt(0),2:tilt(0),3:tilt(-27),6:tilt(-27),7:tilt(0)})
+timed('blood','song',{0:off,3:on,6:on,7:off},'opacity:0;')
+timed('fenrir','grow',{0:scale(1),1:scale(1.85),4:scale(1.85),5.8:scale(1)})
+timed('fenrir','shade',{0:off,1:on,4:on,5.8:off},'opacity:0;')
+timed('gold','gilded',{0:off,1:on,29:on,30:off},'opacity:0;')
+const shadow=group('shade','<g style="filter:brightness(.18)">'+use('wolf')+'</g>'+rect(20,4,2,2,'ff301a'))
+const howlingWolf=actor('wolf',26,16,[6,9,15,18],
+ '<g class="howl" style="transform-origin:10px 11px">'+use('wolf')+shadow+'</g>')
+const specialWolf=group('grow',howlingWolf+'<path class="song" fill="none" stroke="#a1c8da" stroke-width="2" d="M-36-54q-7-7 0-13M-43-51q-12-10 0-20"/>')
+const armor=group('gilded','<g style="filter:sepia(1) saturate(5) brightness(1.7)">'+use('hero')+'</g>')
+const specialHero=actor('hero',22,22,[4,10],use('hero')+armor)
+const extraActors=frosty+stolen+panic+closeEncounter
+
 const eventStyles=`
+@keyframes shakePines{
+ 0%,1%,100%{transform:skewX(0)}
+ .16%{transform:skewX(13deg)}.36%{transform:skewX(-9deg)}
+ .54%{transform:skewX(6deg)}.72%{transform:skewX(-3deg)}
+}
+.tremor{animation:shakePines 240s linear infinite}
+@keyframes snowMist{
+ 0%{opacity:0;transform:scale(.3)}
+ .45%{opacity:.83;transform:translateY(-2px) scale(1.2)}
+ 1.65%,100%{opacity:0;transform:translateY(-22px) scale(1.85)}
+}
+.powder{opacity:0;animation:snowMist 240s ease-out 244.4s infinite}
+@keyframes swell{
+ 0%{opacity:0;transform:scale(.08)}
+ .35%{opacity:.92}
+ 2%{opacity:.55}
+ 3.5%,100%{opacity:0;transform:scale(2.5,2)}
+}
+.ripple{opacity:0;animation:swell 240s linear infinite}
+@media(max-width:700px){.hull{transform:scale(.78)}}
+@media(max-width:480px){.hull{transform:scale(.6)}}
 @keyframes awake{0%,39.7%,100%{opacity:1}40%,99.7%{opacity:0}}
 @keyframes asleep{0%,39.7%,100%{opacity:0}40%,99.7%{opacity:1}}
 @keyframes breathe{to{transform:scaleY(.94)}}
@@ -323,15 +505,7 @@ const eventStyles=`
 .team{transform:scale(3)}
 @media(max-width:700px),(max-height:550px){.team{transform:scale(2)}}
 `
-const skySeed = seed
-const sceneSvg=animated=>`<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" shape-rendering="crispEdges">
-<style>
-.size{transform:scale(3)} .bear .size{transform:scale(4)}
-@media(max-width:700px),(max-height:550px){.size{transform:scale(2)}.bear .size{transform:scale(2.5)}}
-@media(max-width:420px){.size{transform:scale(1.5)}.bear .size{transform:scale(2)}}
-.ground{transform:translateY(-154px)}
-@media(max-height:650px){.ground{transform:translateY(-128px)}}
-@media(max-height:460px){.ground{transform:translateY(-104px)}}
+const motionStyles = `
 @keyframes travel{0%,100%{transform:translateX(6%)}50%{transform:translateX(14%)}}
 @keyframes turn{0%,50%,97%,100%{transform:scaleX(1)}51%,96%{transform:scaleX(-1)}}
 @keyframes patrol{0%,100%{transform:translateX(91%)}45%,55%{transform:translateX(76%)}}
@@ -349,17 +523,11 @@ const sceneSvg=animated=>`<svg xmlns="http://www.w3.org/2000/svg" width="100%" h
 .bear .leg,.bear .bob{animation-duration:.52s}
 .aurora{animation:shimmer 12s ease-in-out infinite alternate}.stars{animation:glow 4s steps(5) infinite alternate}
 .flakes{animation:snow 16s linear infinite}
-.village{transform:translateY(-82px) scale(2)}
-@media(max-width:700px),(max-height:550px){.village{transform:translateY(-54px) scale(1.5)}}
-@media(max-width:480px){.village{transform:translateY(-44px) scale(1)}}
 @keyframes flicker{0%,100%{transform:scaleY(.8)}35%{transform:scaleY(1.18)}65%{transform:scaleY(.95)}80%{transform:scaleY(1.1)}}
 @keyframes ember{0%{opacity:0}20%{opacity:1}100%{transform:translate(4px,-12px);opacity:0}}
 .flame{animation:flicker .87s steps(3) infinite}
 .spark{animation:ember 2s steps(12) infinite}
 .warmth{animation:glow 1.6s steps(6) infinite alternate}
-.grove{transform:translateY(-95px)}
-@media(max-width:700px),(max-height:550px){.grove{transform:translateY(-65px) scale(.72)}}
-@media(max-width:420px){.grove{transform:translateY(-52px) scale(.55)}}
 @keyframes descent{
  0%,99.3%{opacity:0;transform:translate(155px,-465px)}
  99.48%{opacity:1}
@@ -372,8 +540,27 @@ const sceneSvg=animated=>`<svg xmlns="http://www.w3.org/2000/svg" width="100%" h
 .comet{animation:descent 300s linear infinite}
 .burn{animation:ignite 300s linear 300s infinite}
 .impact{animation:burst 300s ease-out 300s infinite}
-${animated ? eventStyles+skitCSS : ''}
+`
+const skySeed = seed
+const patrol = animated => group('regular',group('rest',group('hideForBolt',group('party',
+ (animated ? specialHero : walker)+anchor(12,0,animated ? specialWolf : hound)))))
+const sceneSvg=animated=>`<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" shape-rendering="crispEdges">
+<style>
+.size{transform:scale(3)} .bear .size{transform:scale(4)}
+@media(max-width:700px),(max-height:550px){.size{transform:scale(2)}.bear .size{transform:scale(2.5)}}
+@media(max-width:420px){.size{transform:scale(1.5)}.bear .size{transform:scale(2)}}
+.ground{transform:translateY(-154px)}
+@media(max-height:650px){.ground{transform:translateY(-128px)}}
+@media(max-height:460px){.ground{transform:translateY(-104px)}}
+.village{transform:translateY(-82px) scale(2)}
+@media(max-width:700px),(max-height:550px){.village{transform:translateY(-54px) scale(1.5)}}
+@media(max-width:480px){.village{transform:translateY(-44px) scale(1)}}
+.grove{transform:translateY(-95px)}
+@media(max-width:700px),(max-height:550px){.grove{transform:translateY(-65px) scale(.72)}}
+@media(max-width:420px){.grove{transform:translateY(-52px) scale(.55)}}
+${animated ? motionStyles+eventStyles+skitCSS : '.bear .face{scale:-1 1}'}
 </style><defs>${defs}${animated ? santa+deer+raven+wing+sleepingBear : ''}
+<rect id="star" width="2" height="2" fill="#94b6d1"/>
 <radialGradient id="starlight"><stop stop-color="#c5faff"/><stop offset=".35" stop-color="#7edfff" stop-opacity=".4"/><stop offset="1" stop-color="#63cbff" stop-opacity="0"/></radialGradient>
 <radialGradient id="warm"><stop stop-color="#ff932c" stop-opacity=".75"/><stop offset="1" stop-color="#ff6c14" stop-opacity="0"/></radialGradient>
 <g id="hall">
@@ -397,77 +584,89 @@ ${rect(-13,-9,6,6,'af5228')+rect(-12,-8,4,4,'ffdd86')+rect(-11,-8,1,4,'a4592a')+
 </defs>
 <rect width="100%" height="100%" fill="url(#sky)"/>
 <g class="aurora"><svg x="-10%" width="120%" height="52%" viewBox="0 0 320 100" preserveAspectRatio="none" ><path fill="url(#light)" d="M-40 0H330V46Q271 96 186 60T-40 94Z"/></svg></g>
-<g class="stars">${repeat(62,()=>rect(rand(100)+'%',rand(58)+'%',2,2,'94b6d1'))}</g>
+<g class="stars">${repeat(62,()=>use('star',rand(100)+'%',rand(58)+'%'))}</g>
 <svg x="14%" y="14%" overflow="visible"><g class="polaris">
 <circle r="28" fill="url(#starlight)"/>
 <path fill="#b9efff" d="M-1-18h2v12h2v3h3v2h8v2H6v2H3v3H1v12h-2V6h-2V3h-3V1h-8v-2h8v-2h3v-3h2Z"/>
 <path fill="#fff" d="M-1-8h2v6h1v1h5v2H2v1H1v6h-2V2h-1V1h-5v-2h5v-1h1Z"/>
 </g></svg>
-<svg x="79%" y="8%" overflow="visible"><g transform="scale(4)">${[6,10,12,14,14,16,16,16,16,16,16,14,14,12,10,6].map((w,i)=>rect((16-w)/2,i,w,1,'ffcd88')).join('')+rect(3,10,4,2,'edaf75')+rect(6,12,2,1,'edaf75')+rect(11,4,3,2,'edaf75')}</g></svg>
+${animated ? meteors : ''}<svg x="79%" y="8%" overflow="visible"><g transform="scale(4)">${[6,10,12,14,14,16,16,16,16,16,16,14,14,12,10,6].map((w,i)=>rect((16-w)/2,i,w,1,'ffcd88')).join('')+rect(3,10,4,2,'edaf75')+rect(6,12,2,1,'edaf75')+rect(11,4,3,2,'edaf75')}${animated ? moonGlow : ''}</g></svg>
 ${animated ? sleigh : ''}
 <svg y="100%" overflow="visible"><g class="ground">
 <svg x="62%" overflow="visible">
 <rect transform="translate(-228 0)" x="-100%" y="-200" width="300%" height="200" fill="url(#ridge)"/>
-${animated ? avalanche : ''}
+${animated ? avalanche + '<g transform="translate(0 -180)">'+eruption+'</g>' : ''}
 </svg>
-<rect y="-152" width="100%" height="152" fill="url(#forest)"/>
-<svg x="12%" overflow="visible"><g class="grove">
+${animated ? rainbow : ''}<rect y="-152" width="100%" height="152" fill="url(#forest)"/>
+${fjord(animated)}<svg x="12%" overflow="visible"><g class="grove">
 <path fill="#102036" d="M-104 80l45-40 29-8h66l28 8 50 50v13h-218Z"/>
 <path fill="#263b50" d="M-77 56l20-18 25-6h69l26 7 12 13-27-10-73-2-29 3Z"/>
 ${[[-35,1.1],[0,1.55],[36,1.25]].map(([x,s],i)=>`
 <g transform="translate(${x} 38) scale(${s})" fill="#254455">
 ${use('tree')}
-<g class="burn" style="animation-delay:${[301,300,302][i]}s">
+${animated ? `<g class="burn" style="animation-delay:${[301,300,302][i]}s">
 <circle cy="-23" r="25" fill="url(#warm)"/>
 ${repeat(3,j=>`<g transform="translate(${[0,-4,4][j]} ${-25+j*6}) scale(${1.15-j*.16})"><g class="flame" style="animation-delay:-${i*.17+j*.23}s">${use('fire')}</g></g>`)}
 <g class="spark">${rect(-3,-35,2,2,'ffb848')+rect(4,-30,1,2,'ffd977')}</g>
-</g></g>`).join('')}
-<g class="comet">
+</g>` : ''}</g>`).join('')}
+${animated ? `<g class="comet">
 <circle r="23" fill="url(#warm)"/>
 <path fill="#f36432" d="M-6 0L32-96 6 3Z"/>
 <path fill="#ffb947" d="M-4 0L17-50 5 2Z"/>
 ${rect(-4,-5,9,9,'fff2af')+rect(13,-23,3,3,'ffb765')+rect(4,-32,2,4,'de6531')}
 </g>
 <g class="impact"><circle r="45" fill="url(#warm)"/>${repeat(8,i=>`<g transform="rotate(${i*45})">${rect(-1,10,3,8,'ffca6c')}</g>`)}</g>
-</g></svg>
+` : ''}</g></svg>
 <svg x="82%" overflow="visible"><g class="village">
 <path fill="#122237" d="M-100 38l22-21 10-3 9-14h26l9-5h74l12 9 10 2 22 32v8h-194Z"/>
 <path fill="#31465b" d="M-69 14l10-15h26l9-5h74l12 10-20-4-29 3-34-1-36 3Z"/>
 <g transform="translate(30 -5) scale(-.8 .8)">${use('hall')}</g>
 <g transform="translate(-32 0)">${use('hall')}</g>
-<g transform="translate(4 3)">
+${animated ? wyrm : ''}<g transform="translate(4 3)">
 <ellipse rx="23" ry="5" fill="url(#warm)"/>
 <circle class="warmth" cy="-5" r="17" fill="url(#warm)"/>
 ${rect(-6,-1,12,2,'43242a')+rect(-4,-2,8,2,'ad4932')}
-<g class="flame">
+<g class="flare"><g class="flame">
 <g id="fire">
 <path fill="#ff6827" d="M-4-1v-5h2v-3h1v-4h1v3h2v5h1v-3h1v7Z"/>
 <path fill="#ffce55" d="M-3-1v-3h2v-5h1v3h1v3h1v2Z"/>
 ${rect(-1,-4,2,3,'fff5ad')}
 </g>
 </g>
-${repeat(3,i=>`<g class="spark" style="animation-delay:-${i*.65}s">${rect(i*2-3,-7-i,1,1,'ffbe4f')}</g>`)}
+</g>${animated ? repeat(3,i=>`<g class="spark" style="animation-delay:-${i*.65}s">${rect(i*2-3,-7-i,1,1,'ffbe4f')}</g>`) : ''}
 </g>
 </g></svg>
 <rect width="100%" height="100%" fill="#0c1220"/><rect width="100%" height="48" fill="url(#rock)"/>
-${animated ? skits : ''}<g class="regular"><g class="rest"><g class="hideForBolt"><g class="party">${actor('hero',0,22,22,[4,10],'713839')}<svg x="12%" overflow="visible">${actor('wolf',0,26,16,[6,9,15,18],'476585')}</svg></g></g></g></g>
-<g class="awake">${actor('bear',0,28,19,[3,7,16,19],'563335')}</g>
-${animated ? den : ''}
+${animated ? skits+extraActors+hidePatrol(patrol(true))+hideBear(group('awake',bearActor)+den) : patrol(false)+bearActor}
 </g></svg>
 ${animated ? ravens : ''}
 <rect class="flakes" x="-10%" y="-120" width="130%" height="130%" fill="url(#flakes)" opacity=".2"/>
 </svg>`.replace(/\r?\n/g,'')
 // A background SVG may not inherit the host document's motion preference.
 // Select an explicitly static SVG from the host CSS as well.
-const svg = sceneSvg(true)
+// Shorten only internal SVG classes. Keep T3 selectors, IDs, keyframe names
+// and decimal values untouched. The generated styles use simple class selectors.
+function compactClasses(scene) {
+ const names = new Map()
+ function alias(name) {
+   if (!names.has(name)) names.set(name, 'c'+names.size.toString(36))
+   return names.get(name)
+ }
+ return scene
+   .replace(/<style>(.*?)<\/style>/, style =>
+     style.replace(/\.([a-zA-Z][\w-]*)/g, (_, name) => '.'+alias(name)))
+   .replace(/class="([^"]+)"/g, (_, list) =>
+     'class="'+list.split(' ').map(alias).join(' ')+'"')
+}
+const svg = compactClasses(sceneSvg(true))
 seed = skySeed
-const staticSvg = sceneSvg(false).replace('</style>', `
+const staticSvg = compactClasses(sceneSvg(false).replace('</style>', `
  *{animation:none!important}
  .party{transform:translateX(7%)}
  .bear{transform:translateX(90%)}
  .polaris{opacity:.85}
  .spark{opacity:0}
-</style>`.replace(/\r?\n/g, ''))
+</style>`.replace(/\r?\n/g, '')))
 const image = scene => 'url("data:image/svg+xml,' + scene.replaceAll('<','%3C').replaceAll('>','%3E').replaceAll('#','%23').replaceAll('"',"'") + '")'
 const area = '[data-workspace-area="conversation"]'
 const css = `${area}{position:relative;isolation:isolate;overflow:clip}

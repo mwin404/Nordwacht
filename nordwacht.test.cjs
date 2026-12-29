@@ -27,3 +27,22 @@ test('the import contains a self-contained dark theme and a static alternative',
   assert.match(css, /@media\(prefers-reduced-motion:reduce\).*background-image:.*animation:none!important/)
   assert.ok(fs.readFileSync(path.join(__dirname, 'nordwacht.html'), 'utf8').includes(css))
 })
+
+test('both SVGs resolve their own references and preserve the star field', () => {
+  const { css } = require('./nordwacht.json')
+  const scenes = [...css.matchAll(/url\("data:image\/svg\+xml,([^"]+)"\)/g)]
+    .map(([, data]) => data.replaceAll('%23', '#').replaceAll('%3C', '<').replaceAll('%3E', '>'))
+  assert.equal(scenes.length, 2)
+  for (const scene of scenes) {
+    const ids = [...scene.matchAll(/ id='([^']+)'/g)].map(m => m[1])
+    assert.equal(new Set(ids).size, ids.length)
+    for (const [, ref] of scene.matchAll(/(?:href='|url\()#([\w-]+)/g)) {
+      assert.ok(ids.includes(ref), 'Missing SVG definition: '+ref)
+    }
+    assert.equal(scene.match(/href='#star'/g).length, 62)
+    assert.match(scene, /fill='url\(#depth\)'/)
+  }
+  assert.match(scenes[0], /@keyframes descent/)
+  assert.match(scenes[0], /animation:voyage 1200s linear 1206s infinite/)
+  assert.doesNotMatch(scenes[1], /@keyframes|animation-delay|href='#fire'/)
+})

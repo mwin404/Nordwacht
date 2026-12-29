@@ -18,6 +18,8 @@ The single JSON file includes the palette, artwork and animation. It needs no se
 
 The characters stay near the lower corners to keep the middle of the chat clear. Reloading the scene restarts all timers.
 
+The fjord stays visible between the wooded banks, even with reduced motion enabled. With animations on, a longship crosses the water every 20 minutes.
+
 | Event | First appearance (min:sec) | Repeats every |
 | --- | ---: | ---: |
 | North Star | 0:03 | 2 min 30 sec |
@@ -25,10 +27,22 @@ The characters stay near the lower corners to keep the middle of the chat clear.
 | Bear sleeps for three minutes | 2:00 | 5 min |
 | Avalanche | 4:00 | 4 min |
 | Comet and three burning pines | 5:00 | 5 min |
+| Shooting star shower | 8:05 | 8 min |
 | Wolf's pit stop | 12:00 | 12 min |
 | Drinking horn | 15:30 | 15 min |
+| Snowman and the wolf | 18:11 | 18 min |
+| Longship on the fjord | 20:06 | 20 min |
+| Stolen drumstick | 22:41 | 22 min |
+| Fire-breathing dragon | 25:35 | 25 min |
+| Bear scare | 33:24 | 33 min |
+| UFO abduction | 37:42 | 37 min |
+| Bifröst | 40:20 | 40 min |
+| Blood moon and howling wolf | 45:50 | 45 min |
 | Thor's lightning | 46:00 | 45 min |
+| Fenrir | 55:18 | 55 min |
 | Santa and two reindeer | 60:00 | 60 min |
+| Volcanic eruption | 70:32 | 70 min |
+| Golden Viking for 30 seconds | 181:10 | 3 hours |
 
 Enable **Reduce Motion** in your operating system and reload the client for a still scene with the star visible. This also helps if you prefer to avoid continuous animation on battery power. CPU usage has not been benchmarked.
 

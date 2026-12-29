@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Keep the fjord visible between crossings and in the still scene. The longship now passes behind the wooded banks.
+- Add swaying pines, snow clouds and ripples to the avalanche sequence.
+- Add twelve timed scenes, from shooting stars to a rare golden Viking. See the [event schedule](README.md#motion-and-readability).
+- Reuse pixel art and omit animation data from the still scene to keep the theme within T3 Code's CSS limit.
+
 ## 1.1.0
 
 - The bear patrols for two minutes, then curls up for three minutes under four floating Zs.
